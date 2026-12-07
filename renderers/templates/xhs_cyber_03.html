@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("暗黑科技风封面") }}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 62px 64px 54px 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: radial-gradient(circle at 80% 18%, #162447 0%, #070B16 55%, #04070F 100%);
+      color: #F8FAFC;
+      overflow: hidden;
+    }
+
+    {% if background_image_data_url %}
+    .bg-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("{{ background_image_data_url }}");
+      background-size: cover;
+      background-position: center;
+      opacity: 0.56;
+      pointer-events: none;
+    }
+
+    .bg-texture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6, 11, 24, 0.84) 0%, rgba(6, 11, 24, 0.42) 55%, rgba(4, 7, 15, 0.82) 100%);
+    }
+    {% endif %}
+
+    .cyber-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(rgba(34, 211, 238, 0.16) 1.2px, transparent 1.2px),
+        linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px, 84px 84px, 84px 84px;
+      pointer-events: none;
+    }
+
+    .neon-orb-1 {
+      position: absolute;
+      top: -120px;
+      right: -110px;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.30) 0%, transparent 66%);
+      pointer-events: none;
+    }
+
+    .neon-orb-2 {
+      position: absolute;
+      bottom: -140px;
+      left: -120px;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.28) 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .hud-frame {
+      position: absolute;
+      inset: 28px;
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      border-radius: 24px;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .cyber-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 22px;
+      border-radius: 10px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.48);
+      color: #22D3EE;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.18);
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22D3EE;
+      box-shadow: 0 0 12px #22D3EE;
+    }
+
+    .status-chip {
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.42);
+      color: #E9D5FF;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .hero-section {
+      position: relative;
+      z-index: 2;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .main-title {
+      font-size: {{ title_size | default(78) }}px;
+      line-height: 1.18;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #F8FAFC;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .title-highlight {
+      color: #22D3EE;
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.22), rgba(168, 85, 247, 0.22));
+      border-bottom: 3px solid #22D3EE;
+      padding: 0 8px;
+      border-radius: 6px;
+    }
+
+    .subtitle-box {
+      padding: 18px 22px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-left: 5px solid #22D3EE;
+    }
+
+    .subtitle {
+      font-size: {{ subtitle_size | default(30) }}px;
+      line-height: 1.5;
+      font-weight: 500;
+      color: #CBD5E1;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .neon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(34, 211, 238, 0.36);
+      color: #E2E8F0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .neon-badge span.sym {
+      color: #22D3EE;
+    }
+
+    .bottom-dock {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .glass-card {
+      padding: 30px 32px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.84) 0%, rgba(30, 41, 59, 0.74) 100%);
+      border: 1px solid rgba(34, 211, 238, 0.34);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .glass-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .glass-kicker {
+      font-size: 21px;
+      font-weight: 800;
+      color: #22D3EE;
+      letter-spacing: 0.06em;
+    }
+
+    .glass-cta {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22D3EE 0%, #818CF8 100%);
+      color: #060B18;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .glass-body {
+      font-size: 25px;
+      line-height: 1.55;
+      color: #E2E8F0;
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 19px;
+      font-weight: 600;
+      color: #94A3B8;
+      padding: 0 4px;
+    }
+
+    .footer-signal {
+      color: #22D3EE;
+      letter-spacing: 0.1em;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    {% if background_image_data_url %}
+    <div class="bg-texture"></div>
+    {% endif %}
+    <div class="cyber-grid"></div>
+    <div class="neon-orb-1"></div>
+    <div class="neon-orb-2"></div>
+    <div class="hud-frame"></div>
+
+    <header class="top-bar">
+      <div class="cyber-eyebrow">
+        <span class="pulse-dot"></span>
+        <span>{{ design.eyebrow }}</span>
+      </div>
+      <div class="status-chip">TECH LAB // LIVE</div>
+    </header>
+
+    <main class="hero-section">
+      <h1 class="main-title">{{ highlighted_title_html | safe }}</h1>
+
+      <div class="subtitle-box">
+        <p class="subtitle">{{ design.subtitle }}</p>
+      </div>
+
+      {% if design.badges %}
+      <div class="badges-row">
+        {% for badge in design.badges[:4] %}
+        <div class="neon-badge">
+          <span class="sym">▸</span>
+          <span>{{ badge }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </main>
+
+    <footer class="bottom-dock">
+      <div class="glass-card">
+        <div class="glass-top">
+          <span class="glass-kicker">{{ design.callout_card.kicker }}</span>
+          <span class="glass-cta">{{ design.callout_card.cta }}</span>
+        </div>
+        <p class="glass-body">{{ design.callout_card.body }}</p>
+      </div>
+
+      <div class="footer-row">
+        <span>{{ design.footer_tag }}</span>
+        <span class="footer-signal">NODE // ONLINE</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

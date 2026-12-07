@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("小红书杂志风封面") }}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 58px 66px 54px 66px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(160deg, #F8F4EC 0%, #ECE4D7 100%);
+      color: #1F1D1A;
+      overflow: hidden;
+    }
+
+    {% if background_image_data_url %}
+    .bg-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("{{ background_image_data_url }}");
+      background-size: cover;
+      background-position: center;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .bg-texture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(248, 244, 236, 0.88) 0%, rgba(248, 244, 236, 0.42) 55%, rgba(236, 228, 215, 0.82) 100%);
+    }
+    {% endif %}
+
+    .paper-grain {
+      position: absolute;
+      inset: 28px;
+      border: 1px solid rgba(31, 29, 26, 0.14);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .warm-wash {
+      position: absolute;
+      top: -160px;
+      right: -140px;
+      width: 540px;
+      height: 540px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(166, 124, 82, 0.16) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .masthead {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1.5px solid #1F1D1A;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: #4A443C;
+      text-transform: uppercase;
+    }
+
+    .masthead-issue {
+      color: #8C4A27;
+      font-weight: 700;
+    }
+
+    .editorial-body {
+      position: relative;
+      z-index: 2;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .kicker-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #8C4A27;
+    }
+
+    .kicker-rule {
+      width: 44px;
+      height: 2px;
+      background: #8C4A27;
+    }
+
+    .main-title {
+      font-family: "Songti SC", "STSong", "SimSun", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      font-size: {{ title_size | default(78) }}px;
+      line-height: 1.22;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #181614;
+    }
+
+    .title-highlight {
+      color: #8C4A27;
+      border-bottom: 4px solid #8C4A27;
+      padding-bottom: 2px;
+    }
+
+    .subtitle {
+      font-size: {{ subtitle_size | default(30) }}px;
+      line-height: 1.6;
+      font-weight: 400;
+      color: #524B42;
+      max-width: 720px;
+      padding-left: 20px;
+      border-left: 2px solid rgba(140, 74, 39, 0.5);
+    }
+
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .hairline-tag {
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(31, 29, 26, 0.32);
+      background: rgba(255, 252, 247, 0.68);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #2E2A25;
+    }
+
+    .editorial-footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .note-box {
+      padding: 28px 32px;
+      background: rgba(255, 253, 249, 0.85);
+      border: 1px solid rgba(31, 29, 26, 0.18);
+      border-top: 3px solid #1F1D1A;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .note-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .note-kicker {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #8C4A27;
+    }
+
+    .note-cta {
+      font-size: 19px;
+      font-weight: 700;
+      color: #1F1D1A;
+      border: 1px solid #1F1D1A;
+      padding: 6px 16px;
+      border-radius: 999px;
+    }
+
+    .note-body {
+      font-size: 24px;
+      line-height: 1.55;
+      color: #36322D;
+    }
+
+    .folio-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      border-top: 1px solid rgba(31, 29, 26, 0.22);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #5E564C;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    {% if background_image_data_url %}
+    <div class="bg-texture"></div>
+    {% endif %}
+    <div class="warm-wash"></div>
+    <div class="paper-grain"></div>
+
+    <header class="masthead">
+      <span class="masthead-issue">{{ design.eyebrow }}</span>
+      <span>EDITORIAL MONOGRAPH · 2026</span>
+    </header>
+
+    <main class="editorial-body">
+      <div class="kicker-line">
+        <span class="kicker-rule"></span>
+        <span>精选专栏视点</span>
+      </div>
+
+      <h1 class="main-title">{{ highlighted_title_html | safe }}</h1>
+
+      <p class="subtitle">{{ design.subtitle }}</p>
+
+      {% if design.badges %}
+      <div class="tags-row">
+        {% for badge in design.badges[:4] %}
+        <span class="hairline-tag">{{ badge }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </main>
+
+    <footer class="editorial-footer">
+      <div class="note-box">
+        <div class="note-top">
+          <span class="note-kicker">{{ design.callout_card.kicker }}</span>
+          <span class="note-cta">{{ design.callout_card.cta }}</span>
+        </div>
+        <p class="note-body">{{ design.callout_card.body }}</p>
+      </div>
+
+      <div class="folio-bar">
+        <span>{{ design.footer_tag }}</span>
+        <span>ARCHIVE / P.01</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

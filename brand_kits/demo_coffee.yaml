@@ -1,0 +1,27 @@
+id: demo_coffee
+name: 山岚咖啡
+industry: 精品咖啡 / 手冲与烘焙
+
+colors:
+  primary: "#A45A32"
+  secondary: "#E9DFCE"
+  background: "#F6F1E7"
+  text: "#241C17"
+  accent: "#D97706"
+
+fonts:
+  heading: "LXGWWenKai"
+  body: "SourceHanSansSC"
+
+logo_path: "assets/demo_coffee.svg"
+
+tone_of_voice:
+  style: "温暖克制、有手作温度；像一位懂豆子的主理人，轻声讲述风味与产地，不吆喝、不堆砌感叹号。"
+  banned_words:
+    - "最"
+    - "第一"
+    - "国家级"
+    - "绝对"
+    - "全网最低"
+
+footer_signature: "山岚咖啡 · SHANLAN COFFEE"

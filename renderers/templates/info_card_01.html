@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("自媒体干货清单卡") }}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 54px 60px 48px 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(160deg, #F1F6F4 0%, #E2ECE8 100%);
+      color: #14261E;
+      overflow: hidden;
+    }
+
+    {% if background_image_data_url %}
+    .bg-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("{{ background_image_data_url }}");
+      background-size: cover;
+      background-position: center;
+      opacity: 0.36;
+      pointer-events: none;
+    }
+
+    .bg-texture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(241, 246, 244, 0.88) 0%, rgba(241, 246, 244, 0.64) 55%, rgba(226, 236, 232, 0.88) 100%);
+    }
+    {% endif %}
+
+    .ambient-orb {
+      position: absolute;
+      top: -150px;
+      right: -130px;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 118, 110, 0.16) 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .hero-banner {
+      position: relative;
+      z-index: 2;
+      padding: 36px 40px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, #0F3D38 0%, #134E4A 100%);
+      color: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 22px 46px rgba(15, 61, 56, 0.22);
+    }
+
+    .banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .eyebrow-pill {
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(94, 234, 212, 0.16);
+      border: 1px solid rgba(94, 234, 212, 0.42);
+      color: #5EEAD4;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .page-badge {
+      font-size: 20px;
+      font-weight: 700;
+      color: #99F6E4;
+      letter-spacing: 0.06em;
+    }
+
+    .title {
+      font-size: {{ title_size | default(66) }}px;
+      line-height: 1.2;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .subtitle {
+      font-size: {{ subtitle_size | default(28) }}px;
+      line-height: 1.48;
+      font-weight: 400;
+      color: #CCFBF1;
+    }
+
+    .points-stack {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 18px 0;
+    }
+
+    .point-card {
+      padding: 22px 26px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 118, 110, 0.14);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .point-num {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: #0F766E;
+      color: #FFFFFF;
+      font-size: 24px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .point-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .point-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .point-title {
+      font-size: 29px;
+      font-weight: 800;
+      color: #14261E;
+    }
+
+    .point-tag {
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #CCFBF1;
+      color: #0F766E;
+      font-size: 18px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .point-desc {
+      font-size: 22px;
+      line-height: 1.48;
+      color: #476055;
+    }
+
+    .bottom-zone {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .quote-box {
+      padding: 26px 32px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.90);
+      border: 1.5px solid rgba(15, 118, 110, 0.25);
+      border-left: 8px solid #0F766E;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quote-label {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0F766E;
+      letter-spacing: 0.04em;
+    }
+
+    .quote-text {
+      font-size: 26px;
+      line-height: 1.5;
+      font-weight: 700;
+      color: #14261E;
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 20px;
+      font-weight: 600;
+      color: #476055;
+      padding: 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    {% if background_image_data_url %}
+    <div class="bg-texture"></div>
+    {% endif %}
+    <div class="ambient-orb"></div>
+
+    <header class="hero-banner">
+      <div class="banner-top">
+        <span class="eyebrow-pill">{{ design.eyebrow }}</span>
+        <span class="page-badge">{{ design.page_badge }}</span>
+      </div>
+      <h1 class="title">{{ design.title | replace('\n', '<br>') | safe }}</h1>
+      <p class="subtitle">{{ design.subtitle }}</p>
+    </header>
+
+    <main class="points-stack">
+      {% for pt in design.points[:5] %}
+      <div class="point-card">
+        <div class="point-num">0{{ loop.index }}</div>
+        <div class="point-body">
+          <div class="point-head-row">
+            <div class="point-title">{{ pt.title }}</div>
+            {% if pt.tag %}
+            <span class="point-tag">{{ pt.tag }}</span>
+            {% endif %}
+          </div>
+          <p class="point-desc">{{ pt.desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </main>
+
+    <footer class="bottom-zone">
+      <div class="quote-box">
+        <div class="quote-label">✦ {{ design.summary_box.label }}</div>
+        <p class="quote-text">{{ design.summary_box.quote }}</p>
+      </div>
+      <div class="footer-row">
+        <span>{{ design.footer_tag }}</span>
+        <span>DESIGN STUDIO · CHECKLIST</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

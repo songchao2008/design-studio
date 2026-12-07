@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("商业汇报 PPT") }}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .slide {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 76px 96px 64px 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(135deg, {{ theme.bg_start }} 0%, {{ theme.bg_end }} 100%);
+      color: {{ theme.text_primary }};
+      overflow: hidden;
+    }
+
+    {% if background_image_data_url %}
+    .bg-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("{{ background_image_data_url }}");
+      background-size: cover;
+      background-position: center;
+      opacity: {{ "0.46" if theme.is_dark else "0.38" }};
+      pointer-events: none;
+    }
+
+    .bg-texture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: {{
+        "linear-gradient(135deg, rgba(11,18,32,0.86) 0%, rgba(17,28,51,0.52) 60%, rgba(11,18,32,0.74) 100%)"
+        if theme.is_dark else
+        "linear-gradient(135deg, rgba(248,250,252,0.88) 0%, rgba(248,250,252,0.54) 60%, rgba(248,250,252,0.78) 100%)"
+      }};
+    }
+    {% endif %}
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, {{ "rgba(255,255,255,0.03)" if theme.is_dark else "rgba(15,23,42,0.04)" }} 1px, transparent 1px),
+        linear-gradient(to bottom, {{ "rgba(255,255,255,0.03)" if theme.is_dark else "rgba(15,23,42,0.04)" }} 1px, transparent 1px);
+      background-size: 96px 96px;
+      pointer-events: none;
+    }
+
+    .glow-top-right {
+      position: absolute;
+      top: -220px;
+      right: -160px;
+      width: 780px;
+      height: 780px;
+      border-radius: 50%;
+      background: radial-gradient(circle, {{ theme.glow_primary }} 0%, transparent 66%);
+      pointer-events: none;
+    }
+
+    .glow-bottom-left {
+      position: absolute;
+      bottom: -240px;
+      left: -180px;
+      width: 700px;
+      height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, {{ theme.glow_secondary }} 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .header-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 24px;
+      border-bottom: 1px solid {{ theme.card_border }};
+    }
+
+    .section-index {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: {{ theme.accent }};
+    }
+
+    .eyebrow-chip {
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: {{ theme.accent_soft }};
+      border: 1px solid {{ theme.card_border }};
+      color: {{ theme.accent }};
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .main-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.32fr 0.88fr;
+      gap: 64px;
+      align-items: center;
+      margin: auto 0;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .slide-title {
+      font-size: {{ title_size | default(68) }}px;
+      line-height: 1.18;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: {{ theme.text_primary }};
+    }
+
+    .slide-subtitle {
+      font-size: {{ subtitle_size | default(28) }}px;
+      line-height: 1.5;
+      color: {{ theme.text_secondary }};
+      max-width: 920px;
+    }
+
+    .bullets-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 8px;
+    }
+
+    .bullet-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 22px 26px;
+      border-radius: 20px;
+      background: {{ theme.card_bg }};
+      border: 1px solid {{ theme.card_border }};
+    }
+
+    .bullet-num {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: {{ theme.accent_soft }};
+      color: {{ theme.accent }};
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .bullet-text {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bullet-heading {
+      font-size: 26px;
+      font-weight: 800;
+      color: {{ theme.text_primary }};
+    }
+
+    .bullet-detail {
+      font-size: 21px;
+      line-height: 1.45;
+      color: {{ theme.text_secondary }};
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .metric-card {
+      padding: 32px 36px;
+      border-radius: 26px;
+      background: {{ theme.card_bg }};
+      border: 1px solid {{ theme.card_border }};
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 24px;
+      bottom: 24px;
+      width: 6px;
+      border-radius: 0 6px 6px 0;
+      background: {{ theme.accent }};
+    }
+
+    .metric-value {
+      font-size: 62px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: {{ theme.accent }};
+      letter-spacing: -0.02em;
+    }
+
+    .metric-label {
+      font-size: 26px;
+      font-weight: 700;
+      color: {{ theme.text_primary }};
+    }
+
+    .metric-note {
+      font-size: 20px;
+      color: {{ theme.text_secondary }};
+    }
+
+    .footer-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 20px;
+      border-top: 1px solid {{ theme.card_border }};
+      font-size: 20px;
+      font-weight: 600;
+      color: {{ theme.text_secondary }};
+    }
+
+    .footer-accent {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: {{ theme.accent }};
+    }
+
+    .footer-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: {{ theme.accent }};
+    }
+  </style>
+</head>
+<body>
+  <div class="slide">
+    {% if background_image_data_url %}
+    <div class="bg-texture"></div>
+    {% endif %}
+    <div class="grid-overlay"></div>
+    <div class="glow-top-right"></div>
+    <div class="glow-bottom-left"></div>
+
+    <header class="header-bar">
+      <div class="section-index">{{ design.section_index }}</div>
+      <div class="eyebrow-chip">{{ design.eyebrow }}</div>
+    </header>
+
+    <main class="main-grid">
+      <section class="left-col">
+        <h1 class="slide-title">{{ design.title | replace('\n', '<br>') | safe }}</h1>
+        <p class="slide-subtitle">{{ design.subtitle }}</p>
+
+        <div class="bullets-list">
+          {% for item in design.bullet_points[:3] %}
+          <div class="bullet-card">
+            <div class="bullet-num">0{{ loop.index }}</div>
+            <div class="bullet-text">
+              <div class="bullet-heading">{{ item.heading }}</div>
+              <div class="bullet-detail">{{ item.detail }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <aside class="right-col">
+        {% for metric in design.key_metrics[:3] %}
+        <div class="metric-card">
+          <div class="metric-value">{{ metric.value }}</div>
+          <div class="metric-label">{{ metric.label }}</div>
+          <div class="metric-note">{{ metric.note }}</div>
+        </div>
+        {% endfor %}
+      </aside>
+    </main>
+
+    <footer class="footer-bar">
+      <span>{{ design.presenter }}</span>
+      <span class="footer-accent"><span class="footer-dot"></span>DESIGN STUDIO ENGINE · 16:9</span>
+    </footer>
+  </div>
+</body>
+</html>

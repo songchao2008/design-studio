@@ -1,0 +1,26 @@
+id: demo_tech_studio
+name: 星阑科技工作室
+industry: AI 产品 / 软件开发 / 独立工作室
+
+colors:
+  primary: "#2563EB"
+  secondary: "#0F172A"
+  background: "#F4F7FB"
+  text: "#0B1220"
+  accent: "#22D3EE"
+
+fonts:
+  heading: "SmileySans"
+  body: "SourceHanSansSC"
+
+logo_path: "assets/demo_tech_studio.svg"
+
+tone_of_voice:
+  style: "理性、清晰、有工程感；用具体指标和可执行步骤说话，避免空洞的互联网黑话与夸张承诺。"
+  banned_words:
+    - "颠覆"
+    - "遥遥领先"
+    - "guaranteed"
+    - "100% 稳赚"
+
+footer_signature: "星阑科技工作室 · STARLINE STUDIO"

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("商业汇报 PPT") }}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: {{ theme.bg_start | default('#F5F7FB') }};
+      --bg2: {{ theme.bg_end | default('#EDF2FA') }};
+      --card: {{ theme.card_bg | default('#FFFFFF') }};
+      --border: {{ theme.card_border | default('#DCE4F2') }};
+      --ink: {{ theme.text_primary | default('#1B2432') }};
+      --muted: {{ theme.text_secondary | default('#5B6B7F') }};
+      --accent: {{ theme.accent | default('#1E50B5') }};
+      --soft: {{ theme.accent_soft | default('#E8EFFC') }};
+      --deep: {{ theme.deep | default('#14264A') }};
+      --deep2: {{ theme.deep_soft | default('#24406F') }};
+      --grid: {{ theme.grid | default('#E9EEF7') }};
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .slide {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 56px 96px 44px 96px;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(135deg, var(--bg) 0%, var(--bg2) 100%);
+      overflow: hidden;
+    }
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 160px 135px;
+      opacity: .9;
+      pointer-events: none;
+    }
+
+    .top-accent {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 9px;
+      background: var(--accent);
+      z-index: 3;
+    }
+
+    .hdr {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 42px;
+    }
+
+    .hdr-left {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      color: var(--accent);
+    }
+
+    .hdr-right {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .04em;
+    }
+
+    .hdr-line {
+      position: relative;
+      z-index: 2;
+      height: 2px;
+      background: var(--border);
+      margin-bottom: 26px;
+    }
+
+    .page-title {
+      position: relative;
+      z-index: 2;
+      font-size: 50px;
+      line-height: 1.16;
+      font-weight: 900;
+      letter-spacing: -.01em;
+      color: var(--ink);
+    }
+
+    .page-lead {
+      position: relative;
+      z-index: 2;
+      margin-top: 12px;
+      font-size: 24px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .foot-bar {
+      position: relative;
+      z-index: 2;
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 2px solid var(--border);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* ---------- cover ---------- */
+    .cover-panel {
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 40%;
+      background: var(--deep);
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .cover-panel::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 10px;
+      background: var(--soft);
+    }
+
+    .deco-line {
+      position: absolute;
+      left: 80px;
+      height: 3px;
+      background: var(--deep2);
+    }
+
+    .deco-frame {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      border: 3px solid var(--deep2);
+    }
+
+    .deco-frame.alt {
+      border-color: var(--accent);
+      left: 200px;
+      top: 400px;
+    }
+
+    .cover-year {
+      position: absolute;
+      right: 76px;
+      bottom: 30px;
+      font-size: 190px;
+      line-height: 1;
+      font-weight: 900;
+      color: var(--deep2);
+      letter-spacing: -.04em;
+    }
+
+    .cover-panel-tag {
+      position: absolute;
+      left: 80px;
+      bottom: 60px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: .28em;
+      color: var(--soft);
+    }
+
+    .cover-main {
+      position: relative;
+      z-index: 2;
+      width: 56%;
+      display: flex;
+      flex-direction: column;
+      padding-top: 24px;
+    }
+
+    .badge {
+      align-self: flex-start;
+      padding: 10px 26px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: .1em;
+    }
+
+    .cover-title {
+      margin-top: 44px;
+      font-size: 90px;
+      line-height: 1.18;
+      font-weight: 900;
+      letter-spacing: -.02em;
+      color: var(--ink);
+    }
+
+    .cover-rule {
+      width: 120px;
+      height: 7px;
+      background: var(--accent);
+      margin: 40px 0 26px;
+    }
+
+    .cover-sub {
+      font-size: 30px;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 860px;
+    }
+
+    .cover-meta {
+      margin-top: auto;
+      padding-bottom: 40px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .03em;
+    }
+
+    /* ---------- split cards ---------- */
+    .split-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 44% 1px 48%;
+      gap: 32px;
+      margin-top: 34px;
+      padding-bottom: 16px;
+    }
+
+    .split-left { display: flex; flex-direction: column; }
+
+    .split-item {
+      padding: 18px 0 22px 0;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .split-item:last-child { border-bottom: none; }
+
+    .split-head { display: flex; align-items: center; gap: 16px; }
+
+    .split-num {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .split-heading {
+      font-size: 30px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .split-detail {
+      margin: 10px 0 0 60px;
+      font-size: 21px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .split-divider { background: var(--border); }
+
+    .split-right { display: flex; flex-direction: column; gap: 22px; }
+
+    .split-card {
+      flex: 1;
+      position: relative;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 30px 26px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .split-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 18px; bottom: 18px;
+      width: 8px;
+      background: var(--accent);
+    }
+
+    .card-heading {
+      font-size: 25px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .card-detail {
+      margin-top: 10px;
+      font-size: 20px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* ---------- kpi ---------- */
+    .kpi-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      gap: 24px;
+      margin-top: 40px;
+    }
+
+    .kpi-card {
+      position: relative;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 34px 32px 30px 32px;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 30px; right: 30px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 0 0 6px 6px;
+    }
+
+    .kpi-index {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      margin-top: 22px;
+      font-size: 110px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -.03em;
+      color: var(--accent);
+    }
+
+    .kpi-label {
+      margin-top: 12px;
+      font-size: 27px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .kpi-note {
+      margin-top: 8px;
+      font-size: 19px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .kpi-bar {
+      margin-top: auto;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      overflow: hidden;
+    }
+
+    .kpi-bar > i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .conclusion {
+      position: relative;
+      z-index: 2;
+      margin-top: 30px;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding: 22px 30px;
+      background: var(--soft);
+      border-left: 8px solid var(--accent);
+      border-radius: 12px;
+      font-size: 24px;
+      line-height: 1.45;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* ---------- timeline ---------- */
+    .tl-wrap {
+      position: relative;
+      z-index: 2;
+      margin-top: 6px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tl-axis {
+      position: absolute;
+      top: 51px;
+      height: 5px;
+      background: var(--border);
+      border-radius: 999px;
+    }
+
+    .tl-axis > i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .tl-row {
+      display: flex;
+      gap: 24px;
+      margin-top: 26px;
+    }
+
+    .tl-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .tl-node {
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 21px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 3;
+    }
+
+    .tl-stem {
+      width: 3px;
+      height: 34px;
+      background: var(--border);
+    }
+
+    .tl-card {
+      width: 100%;
+      flex: 1;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 28px 24px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tl-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 8px;
+      background: var(--accent);
+    }
+
+    .tl-phase {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      color: var(--accent);
+    }
+
+    .tl-title {
+      margin-top: 12px;
+      font-size: 30px;
+      line-height: 1.25;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .tl-desc {
+      margin-top: 14px;
+      font-size: 20px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* ---------- closing ---------- */
+    .close-panel {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 58%;
+      background: var(--deep);
+      z-index: 1;
+      padding: 90px 80px 70px 96px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .close-panel::after {
+      content: "";
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 10px;
+      background: var(--soft);
+    }
+
+    .close-kicker {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: .26em;
+      color: var(--soft);
+    }
+
+    .close-headline {
+      margin-top: 46px;
+      font-size: 66px;
+      line-height: 1.28;
+      font-weight: 900;
+      color: #FFFFFF;
+      letter-spacing: -.01em;
+    }
+
+    .close-sub {
+      margin-top: 40px;
+      font-size: 26px;
+      line-height: 1.55;
+      color: var(--soft);
+      max-width: 900px;
+    }
+
+    .close-rule {
+      width: 110px;
+      height: 6px;
+      background: var(--accent);
+      margin-top: auto;
+    }
+
+    .close-brand {
+      margin-top: 18px;
+      font-size: 19px;
+      color: var(--soft);
+      letter-spacing: .04em;
+    }
+
+    .close-actions {
+      position: absolute;
+      top: 60px; right: 50px;
+      width: 36%;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      z-index: 2;
+    }
+
+    .action-card {
+      position: relative;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 28px 26px 40px;
+      overflow: hidden;
+    }
+
+    .action-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 18px; bottom: 18px;
+      width: 8px;
+      background: var(--accent);
+    }
+
+    .action-time {
+      display: inline-block;
+      padding: 5px 16px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--accent);
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .action-label {
+      margin-top: 14px;
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .action-desc {
+      margin-top: 10px;
+      font-size: 19px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  {% set lt = design.layout_type | default('split_cards') %}
+  {% set page_label = design.page_indicator | default(design.section_index) | default('01 / 05') %}
+  <div class="slide">
+    <div class="grid-overlay"></div>
+    <div class="top-accent"></div>
+
+    {% if lt == 'cover' %}
+      <div class="cover-panel">
+        <div class="deco-line" style="top: 150px; width: 220px;"></div>
+        <div class="deco-line" style="top: 176px; width: 160px;"></div>
+        <div class="deco-line" style="top: 202px; width: 110px;"></div>
+        <div class="deco-frame" style="left: 80px; top: 290px;"></div>
+        <div class="deco-frame alt"></div>
+        <div class="cover-year">{{ design.year | default('2026') }}</div>
+        <div class="cover-panel-tag">BUSINESS REVIEW</div>
+      </div>
+      <main class="cover-main">
+        <div class="badge">{{ design.badge | default(design.eyebrow) | default('EXECUTIVE BRIEFING') }}</div>
+        <h1 class="cover-title">{{ (design.title | default(design.headline) | default('商业汇报演示文稿')) | replace('\n', '<br>') | safe }}</h1>
+        <div class="cover-rule"></div>
+        <p class="cover-sub">{{ design.subtitle }}</p>
+        <div class="cover-meta">{{ design.meta | default(design.presenter) }}</div>
+      </main>
+
+    {% elif lt == 'timeline' %}
+      <div class="hdr">
+        <div class="hdr-left">{{ page_label }}　·　{{ design.eyebrow | default('ROADMAP') }}</div>
+        <div class="hdr-right">{{ page_label }}</div>
+      </div>
+      <div class="hdr-line"></div>
+      <h1 class="page-title">{{ design.title }}</h1>
+      <p class="page-lead">{{ design.subtitle | default(design.lead) }}</p>
+      {% set steps = (design.steps | default([], true))[:4] %}
+      {% set n = steps | length %}
+      <div class="tl-wrap">
+        {% set inner = 1728 %}{% set gap = 24 %}
+        {% set card_w = (inner - gap * (n - 1)) / n %}
+        <div class="tl-axis" style="left: {{ 96 + card_w / 2 }}px; width: {{ inner - card_w }}px;"><i></i></div>
+        <div class="tl-row">
+          {% for step in steps %}
+          <div class="tl-item">
+            <div class="tl-node">0{{ loop.index }}</div>
+            <div class="tl-stem"></div>
+            <div class="tl-card">
+              <div class="tl-phase">{{ step.phase | default('第 ' ~ loop.index ~ ' 阶段') }}</div>
+              <div class="tl-title">{{ step.title }}</div>
+              <div class="tl-desc">{{ step.desc }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="foot-bar">
+        <span>{{ design.presenter }}</span>
+        <span>DESIGN STUDIO ENGINE · 16:9</span>
+      </div>
+
+    {% elif lt == 'closing' %}
+      <div class="close-panel">
+        <div class="close-kicker">NEXT STEP / 行动号召</div>
+        <div class="close-headline">{{ design.headline | default(design.title) }}</div>
+        <div class="close-sub">{{ design.subtext | default(design.subtitle) }}</div>
+        <div class="close-rule"></div>
+        <div class="close-brand">{{ design.presenter }}</div>
+      </div>
+      <div class="close-actions">
+        {% for action in (design.actions | default([], true))[:3] %}
+        <div class="action-card">
+          <div class="action-time">{{ action.time | default('0' ~ loop.index) }}</div>
+          <div class="action-label">{{ action.label }}</div>
+          <div class="action-desc">{{ action.desc }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+    {% elif lt == 'kpi_grid' %}
+      <div class="hdr">
+        <div class="hdr-left">{{ design.section_index }}　·　{{ design.eyebrow | default('KEY METRICS') }}</div>
+        <div class="hdr-right">{{ page_label }}</div>
+      </div>
+      <div class="hdr-line"></div>
+      <h1 class="page-title">{{ design.title }}</h1>
+      <p class="page-lead">{{ design.subtitle }}</p>
+      {% set metrics = (design.key_metrics | default([], true))[:4] %}
+      <div class="kpi-grid" style="grid-template-columns: repeat({{ metrics | length }}, 1fr);">
+        {% set bar_widths = ['88%', '76%', '96%', '82%'] %}
+        {% for metric in metrics %}
+        <div class="kpi-card">
+          <div class="kpi-index">KPI 0{{ loop.index }}</div>
+          <div class="kpi-value">{{ metric.value }}{{ metric.unit }}</div>
+          <div class="kpi-label">{{ metric.label }}</div>
+          <div class="kpi-note">{{ metric.note }}</div>
+          <div class="kpi-bar"><i style="width: {{ bar_widths[loop.index0] }};"></i></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="conclusion">{{ design.conclusion }}</div>
+      <div class="foot-bar">
+        <span>{{ design.presenter }}</span>
+        <span>DESIGN STUDIO ENGINE · 16:9</span>
+      </div>
+
+    {% else %}
+      <div class="hdr">
+        <div class="hdr-left">{{ design.section_index }}　·　{{ design.eyebrow | default('DIAGNOSIS & SOLUTION') }}</div>
+        <div class="hdr-right">{{ page_label }}</div>
+      </div>
+      <div class="hdr-line"></div>
+      <h1 class="page-title">{{ design.title }}</h1>
+      <p class="page-lead">{{ design.subtitle }}</p>
+      <div class="split-body">
+        <div class="split-left">
+          {% for item in (design.bullet_points | default([], true))[:3] %}
+          <div class="split-item">
+            <div class="split-head">
+              <div class="split-num">{{ loop.index }}</div>
+              <div class="split-heading">{{ item.heading }}</div>
+            </div>
+            <div class="split-detail">{{ item.detail }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="split-divider"></div>
+        <div class="split-right">
+          {% for card in (design.cards | default([], true))[:3] %}
+          <div class="split-card">
+            <div class="card-heading">{{ card.heading }}</div>
+            <div class="card-detail">{{ card.detail }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="foot-bar">
+        <span>{{ design.presenter }}</span>
+        <span>DESIGN STUDIO ENGINE · 16:9</span>
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>

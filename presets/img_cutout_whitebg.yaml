@@ -1,0 +1,13 @@
+id: img_cutout_whitebg
+category: 图像处理
+name: 商品抠图与白底精修
+engine: atomic
+atomic_op: cutout_whitebg
+description: 自动高精度抠除商品背景并生成透明底 PNG（cutout.png），同时默认居中合成带自然底部投影的 1200x1200 纯白商业主图（whitebg.png）；若只需透明底，可在指令中注明“只要透明底”。
+canvas:
+  width: 1200
+  height: 1200
+required_inputs:
+  - prompt
+  - files
+optional_inputs: []

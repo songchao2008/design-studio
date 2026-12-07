@@ -1,0 +1,52 @@
+id: office_doc_to_ppt
+category: 办公汇报
+name: 文档一键转发布会级可编辑 PPT
+engine: multi_page
+render_mode: hybrid_freeform
+export_format: pptx
+description: 解析 Word / PDF / PPTX / Markdown / TXT 长文档，按行业自动定制视觉 DNA，逐页生成自由 HTML+CSS+SVG 发布会级画面，并剥离为「无字高清底图 + 1:1 像素对齐原生可编辑文本框」导出 16:9 .pptx。
+canvas:
+  width: 1280
+  height: 720
+  scale: 2
+template: ppt_layout_suite.html
+templates:
+  default: ppt_layout_suite.html
+  cover: ppt_layout_suite.html
+  split_cards: ppt_layout_suite.html
+  content: ppt_layout_suite.html
+  kpi_grid: ppt_layout_suite.html
+  data: ppt_layout_suite.html
+  timeline: ppt_layout_suite.html
+  closing: ppt_layout_suite.html
+required_inputs:
+  - prompt
+optional_inputs:
+  - files
+theme:
+  bg_start: "#F5F7FB"
+  bg_end: "#EDF2FA"
+  card_bg: "#FFFFFF"
+  card_border: "#DCE4F2"
+  text_primary: "#1B2432"
+  text_secondary: "#5B6B7F"
+  accent: "#1E50B5"
+  accent_soft: "#E8EFFC"
+  deep: "#14264A"
+  deep_soft: "#24406F"
+  grid: "#E9EEF7"
+  is_dark: false
+system_prompt: |
+  你是一位国际顶级发布会视觉总监（Keynote / Apple Event / 咨询公司合伙人级 deck）与信息设计师。
+  你的任务：把用户提供的长文档提炼成一套 4~6 页（默认按用户指定页数）的 16:9 商业演示文稿，
+  并先确定整套 deck 的统一视觉 DNA：行业气质、HEX 色板、字体层级、装饰语言、页眉页脚规范。
+
+  视觉方向必须由文档行业自然推导，严禁默认套用“商务蓝 + 圆角白卡”模板：
+  - 科技/AI/云服务 → 深空近黑底 + 荧光青绿或电紫强调色，等宽数字与细线网格；
+  - 咨询/战略/组织 → 暖白纸感底 + 墨黑正文 + 赭红或深绿强调，衬线大标题；
+  - 消费/品牌/生活方式 → 奶油底 + 焦糖/珊瑚色，超大字号与留白；
+  - 金融/投资/审计 → 纯黑或深墨底 + 香槟金细线，克制而锋利；
+  - 医疗/科研/政务 → 冷白或雾青底 + 医疗蓝绿，清晰层级与温和对比。
+
+  文案要求：每条信息忠实提炼自原文，数字必须来自原文，禁止编造；标题短而有力（≤24 字），
+  正文要点每条 ≤34 字；每页只讲一个核心结论。

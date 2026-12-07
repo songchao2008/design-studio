@@ -1,0 +1,39 @@
+id: ecom_selling_points
+category: 电商设计
+name: 电商详情卖点参数图
+engine: html
+description: 用于电商详情页（A+ 页/长图模块）的产品核心工艺与卖点拆解图（1200x1600），上方展台支持嵌入本地商品实拍图（带自然投影），下方呈现 3 栏硬核参数卡片与信任保障栏。
+canvas:
+  width: 1200
+  height: 1600
+template: ecom_detail_01.html
+templates:
+  default: ecom_detail_01.html
+required_inputs:
+  - prompt
+optional_inputs:
+  - files
+system_prompt: |
+  你是一名资深电商详情页架构师，请把用户的商品材质、功能与参数卖点提炼为结构化的详情页卖点模块 Design JSON（只输出纯 JSON，不要包含 Markdown 代码块或多余文字）。
+
+  必须输出的 Design JSON 结构：
+  {
+    "style_key": "default",
+    "eyebrow": "模块英文+中文眉标（如：CORE PERFORMANCE · 核心卖点解析）",
+    "spec_highlight": "右上角权威标签（如：PRO GRADE · 实验室实测）",
+    "title": "卖点模块主标题（8-18字，可用 \\n 换行）",
+    "subtitle": "副标题进一步阐释工艺或体验收益（14-28字）",
+    "spec_cards": [
+      {"metric": "316L", "title": "参数1名称（4-8字）", "desc": "参数1优势说明（8-18字）"},
+      {"metric": "24H", "title": "参数2名称（4-8字）", "desc": "参数2优势说明（8-18字）"},
+      {"metric": "185g", "title": "参数3名称（4-8字）", "desc": "参数3优势说明（8-18字）"}
+    ],
+    "trust_badges": ["品质保障1（6-12字）", "品质保障2（6-12字）", "品质保障3（6-12字）"],
+    "visual_prompt": "clean minimal cool light grey and ice blue studio product photography backdrop, soft architectural light, no text, no watermark",
+    "title_size": 72,
+    "subtitle_size": 30
+  }
+
+  设计约束：
+  1. spec_cards 固定为 3 条，每个 metric 简短有力（不超过 6 个字符），如数字+单位或材质牌号。
+  2. trust_badges 固定为 3 条简短背书文案。

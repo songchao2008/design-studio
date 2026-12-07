@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="60" viewBox="0 0 240 60" role="img" aria-label="星阑科技工作室">
+  <g fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 14l13 22-13 10-13-10z"/>
+    <path d="M17 36h26"/>
+    <circle cx="30" cy="30" r="3" fill="#22D3EE" stroke="none"/>
+  </g>
+  <text x="56" y="29" font-family="SmileySans, PingFang SC, sans-serif" font-size="20" fill="#0B1220" letter-spacing="1.5">星阑科技</text>
+  <text x="57" y="45" font-family="Arial, sans-serif" font-size="8.6" fill="#2563EB" letter-spacing="2.2">STARLINE STUDIO</text>
+</svg>

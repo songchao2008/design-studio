@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+outputs/*
+!outputs/.gitkeep
+assets/fonts/*.ttf
+assets/fonts/*.otf
+assets/fonts/*.woff2
+ark-examples/
+.DS_Store
+Thumbs.db

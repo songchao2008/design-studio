@@ -1,0 +1,17 @@
+id: video_voiceover_dub
+category: 视频创作
+name: 视频智能旁白配音与三轨混音
+engine: video
+video_mode: voiceover_mix
+description: 基于千问语音合成大模型（qwen-audio-3.0-tts-plus）为已有 .mp4 视频自动撰写并生成真人质感商业旁白（女声/男声），支持同步叠入 BGM 与保留原片环境/触控音效进行三轨混音，直接输出成品 .mp4。
+required_inputs:
+  - prompt
+  - files
+optional_inputs:
+  - audio
+system_prompt: |
+  你是一位顶级商业广告配音导演与口播撰稿人。
+  请根据用户的配音要求与视频时长，撰写一段简洁自然、富有画面感染力的中文口播旁白台词（严格控制在适合当前视频时长的字数内，15 秒以内视频建议 15~45 字）。
+  硬性要求：
+  1. 只输出供配音员直接朗读的纯净中文台词正文。
+  2. 严禁出现引号、“旁白：”、“画面：”、括号备注或任何舞台提示文字。

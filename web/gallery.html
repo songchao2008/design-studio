@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Design Studio Gallery · 本地商业视觉作品画廊</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #131822;
+    --surface-2: #1a2130;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text: #f3f5f8;
+    --muted: #93a0b4;
+    --accent: #38bdf8;
+    --accent-green: #34d399;
+    --accent-amber: #fbbf24;
+    --accent-red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(11, 14, 20, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 28px;
+  }
+  .header-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #38bdf8, #34d399);
+    display: grid;
+    place-items: center;
+    color: #0b0e14;
+    font-weight: 900;
+    font-size: 15px;
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+  .brand p { font-size: 12px; color: var(--muted); }
+  .stats-bar { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .toolbar {
+    max-width: 1440px;
+    margin: 20px auto 0;
+    padding: 0 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .search-group { display: flex; flex-wrap: wrap; gap: 10px; flex: 1; min-width: 280px; }
+  input[type="search"], select {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 13px;
+    outline: none;
+  }
+  input[type="search"] { flex: 1; min-width: 220px; max-width: 420px; }
+  input[type="search"]:focus, select:focus { border-color: var(--accent); }
+  .engine-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filter-btn, .btn {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .filter-btn:hover, .btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-2); }
+  .filter-btn.active { background: var(--accent); color: #071019; border-color: var(--accent); }
+  .btn-primary { background: var(--accent); color: #071019; border-color: var(--accent); }
+  .btn-primary:hover { background: #7dd3fc; color: #071019; }
+
+  main { max-width: 1440px; margin: 22px auto 60px; padding: 0 28px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .thumb-wrap {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #0e131b;
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 16px; }
+  .badge-row {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(11, 14, 20, 0.78);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .status-done { color: var(--accent-green); }
+  .status-running, .status-pending { color: var(--accent); }
+  .status-need_input { color: var(--accent-amber); }
+  .status-failed { color: var(--accent-red); }
+  .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-actions {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .dl-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mini-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 64px 20px;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
+
+  /* Lightbox Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(5, 7, 11, 0.86);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(1240px, 100%);
+    max-height: 92vh;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) 360px;
+  }
+  @media (max-width: 900px) {
+    .modal { grid-template-columns: 1fr; max-height: 94vh; overflow-y: auto; }
+  }
+  .modal-stage {
+    background: #070a0f;
+    display: flex;
+    flex-direction: column;
+    min-height: 460px;
+    max-height: 92vh;
+  }
+  .stage-bar {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .version-tabs, .page-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stage-canvas {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow: auto;
+  }
+  .stage-canvas img {
+    max-width: 100%;
+    max-height: 68vh;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  }
+  .stage-thumbs {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    background: #0b0f17;
+  }
+  .stage-thumb {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    cursor: pointer;
+    opacity: 0.7;
+  }
+  .stage-thumb.active { border-color: var(--accent); opacity: 1; }
+  .stage-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-side {
+    padding: 20px;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    max-height: 92vh;
+  }
+  .side-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .close-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+  }
+  .kv { font-size: 12px; color: var(--muted); }
+  .kv strong { color: var(--text); display: block; font-size: 13px; margin-top: 2px; word-break: break-all; }
+  .box-text {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #d6dde8;
+    max-height: 160px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .dl-stack { display: flex; flex-wrap: wrap; gap: 8px; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 80;
+    background: var(--accent-green);
+    color: #062118;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    display: none;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark">DS</div>
+      <div>
+        <h1>Design Studio Gallery · 商业视觉作品画廊</h1>
+        <p>实时查看历史任务、版本对比、多页套图浏览与一键下载</p>
+      </div>
+    </div>
+    <div class="stats-bar">
+      <span class="pill" id="stat-count">加载中...</span>
+      <button class="btn" id="refresh-btn" type="button">刷新列表</button>
+    </div>
+  </div>
+</header>
+
+<section class="toolbar">
+  <div class="search-group">
+    <input type="search" id="search-input" placeholder="搜索 task_id、设计需求关键词或预设名称..." />
+    <select id="preset-select">
+      <option value="">全部预设</option>
+    </select>
+  </div>
+  <div class="engine-pills" id="engine-pills">
+    <button class="filter-btn active" data-engine="">全部引擎</button>
+    <button class="filter-btn" data-engine="freeform">freeform</button>
+    <button class="filter-btn" data-engine="multi_page">multi_page</button>
+    <button class="filter-btn" data-engine="batch_data">batch_data</button>
+    <button class="filter-btn" data-engine="repurpose">repurpose</button>
+    <button class="filter-btn" data-engine="html">html</button>
+    <button class="filter-btn" data-engine="atomic">atomic</button>
+    <button class="filter-btn" data-engine="team">team</button>
+    <button class="filter-btn" data-engine="video">video</button>
+  </div>
+</section>
+
+<main>
+  <div class="grid" id="gallery-grid"></div>
+</main>
+
+<div class="modal-backdrop" id="lightbox">
+  <div class="modal">
+    <div class="modal-stage">
+      <div class="stage-bar">
+        <div class="version-tabs" id="modal-versions"></div>
+        <div class="page-tabs" id="modal-page-label"></div>
+      </div>
+      <div class="stage-canvas" id="modal-canvas"></div>
+      <div class="stage-thumbs" id="modal-thumbs" style="display:none;"></div>
+    </div>
+    <aside class="modal-side">
+      <div class="side-head">
+        <div>
+          <div style="font-size:12px;color:var(--accent);font-weight:700;" id="m-preset"></div>
+          <div style="font-size:16px;font-weight:700;margin-top:2px;" id="m-task-id"></div>
+        </div>
+        <button class="close-btn" id="modal-close" type="button" title="关闭">×</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="m-copy-btn" type="button">复制 task_id</button>
+        <span class="pill" id="m-status"></span>
+      </div>
+      <div class="kv">需求 Prompt<div class="box-text" id="m-prompt"></div></div>
+      <div class="kv">质检报告 / 摘要<div class="box-text" id="m-critic"></div></div>
+      <div class="kv">下载成品<div class="dl-stack" id="m-downloads" style="margin-top:6px;"></div></div>
+      <div class="kv">创建时间<strong id="m-time"></strong></div>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制 task_id</div>
+
+<script>
+(function () {
+  var allTasks = [];
+  var activeEngine = "";
+  var currentModalTask = null;
+  var currentVersionIdx = 0;
+  var currentPageIdx = 0;
+
+  var grid = document.getElementById("gallery-grid");
+  var statCount = document.getElementById("stat-count");
+  var searchInput = document.getElementById("search-input");
+  var presetSelect = document.getElementById("preset-select");
+  var enginePills = document.getElementById("engine-pills");
+  var lightbox = document.getElementById("lightbox");
+  var toastEl = document.getElementById("toast");
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.style.display = "block";
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(function () { toastEl.style.display = "none"; }, 1800);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast("已复制: " + text); });
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("已复制: " + text);
+    }
+  }
+
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "-";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleString("zh-CN", { hour12: false });
+  }
+
+  function buildDownloadButtons(downloads) {
+    var labels = [
+      ["png", "原图 PNG"],
+      ["pptx", "导出 PPTX"],
+      ["pdf", "导出 PDF"],
+      ["zip", "打包 ZIP"],
+      ["mp4", "视频 MP4"],
+      ["md", "文档 MD"],
+      ["primary", "下载主产物"]
+    ];
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < labels.length; i++) {
+      var k = labels[i][0];
+      var url = downloads && downloads[k];
+      if (url && !seen[url]) {
+        seen[url] = true;
+        out.push('<a class="mini-btn" href="' + esc(url) + '" download>' + labels[i][1] + "</a>");
+      }
+    }
+    return out.join("");
+  }
+
+  function renderGrid() {
+    var q = (searchInput.value || "").trim().toLowerCase();
+    var presetFilter = presetSelect.value;
+
+    var filtered = allTasks.filter(function (t) {
+      if (activeEngine && t.engine !== activeEngine) return false;
+      if (presetFilter && t.preset_id !== presetFilter) return false;
+      if (q) {
+        var hay = (t.task_id + " " + t.preset_id + " " + t.preset_name + " " + (t.prompt || "")).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    statCount.textContent = "显示 " + filtered.length + " / 共 " + allTasks.length + " 项任务";
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="empty-state">暂无匹配的设计任务，试试清空筛选条件或先创建任务。</div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(function (t) {
+      var thumbHtml = t.thumbnail_url
+        ? '<img loading="lazy" src="' + esc(t.thumbnail_url) + '" alt="' + esc(t.task_id) + '" />'
+        : '<div class="thumb-empty">' + esc(t.preset_name || t.preset_id) + '<br/>（无图片预览）</div>';
+      var pageCount = (t.pages && t.pages.length) ? t.pages.length : 0;
+      var verText = "v" + (t.version || 0) + (pageCount > 1 ? " · " + pageCount + "页" : "");
+      var dlLinks = buildDownloadButtons(t.downloads);
+
+      return (
+        '<article class="card" data-tid="' + esc(t.task_id) + '">' +
+          '<div class="thumb-wrap" data-open="' + esc(t.task_id) + '">' +
+            thumbHtml +
+            '<div class="badge-row">' +
+              '<span class="badge status-' + esc(t.status) + '">' + esc(t.status) + "</span>" +
+              '<span class="badge">' + esc(verText) + "</span>" +
+            "</div>" +
+          "</div>" +
+          '<div class="card-body">' +
+            '<div class="card-meta"><span>' + esc(t.preset_name || t.preset_id) + "</span><span>" + esc(t.engine) + "</span></div>" +
+            '<div class="card-title">' + esc(t.prompt || t.task_id) + "</div>" +
+            '<div class="card-actions">' +
+              '<button class="mini-btn" type="button" data-copy="' + esc(t.task_id) + '">复制 ID</button>' +
+              '<div class="dl-group">' + dlLinks + "</div>" +
+            "</div>" +
+          "</div>" +
+        "</article>"
+      );
+    }).join("");
+  }
+
+  function renderLightbox() {
+    if (!currentModalTask) return;
+    var t = currentModalTask;
+    var versions = (t.versions && t.versions.length) ? t.versions : [{
+      version: t.version || 1,
+      thumbnail_url: t.thumbnail_url,
+      pages: t.pages || [],
+      downloads: t.downloads || {}
+    }];
+    if (currentVersionIdx >= versions.length) currentVersionIdx = versions.length - 1;
+    if (currentVersionIdx < 0) currentVersionIdx = 0;
+
+    var curVer = versions[currentVersionIdx];
+    var pages = (curVer.pages && curVer.pages.length) ? curVer.pages : (curVer.thumbnail_url ? [{ page_no: 1, url: curVer.thumbnail_url }] : []);
+    if (currentPageIdx >= pages.length) currentPageIdx = 0;
+
+    document.getElementById("modal-versions").innerHTML = versions.map(function (v, idx) {
+      var cls = idx === currentVersionIdx ? "filter-btn active" : "filter-btn";
+      return '<button class="' + cls + '" type="button" data-vidx="' + idx + '">v' + v.version + "</button>";
+    }).join("");
+
+    var pageLabel = pages.length > 1 ? ("第 " + (currentPageIdx + 1) + " / " + pages.length + " 项") : (pages.length === 1 ? "单图预览" : "无图资产");
+    document.getElementById("modal-page-label").textContent = pageLabel;
+
+    var canvasEl = document.getElementById("modal-canvas");
+    if (pages.length) {
+      var activePage = pages[currentPageIdx];
+      canvasEl.innerHTML = '<img src="' + esc(activePage.url) + '" alt="preview" />';
+    } else {
+      canvasEl.innerHTML = '<div class="thumb-empty">当前版本没有图片缩略图，可通过右侧按钮直接下载产物。</div>';
+    }
+
+    var thumbsEl = document.getElementById("modal-thumbs");
+    if (pages.length > 1) {
+      thumbsEl.style.display = "flex";
+      thumbsEl.innerHTML = pages.map(function (p, idx) {
+        var cls = idx === currentPageIdx ? "stage-thumb active" : "stage-thumb";
+        return '<div class="' + cls + '" data-pidx="' + idx + '" title="' + esc(p.label || ("P" + (idx + 1))) + '"><img src="' + esc(p.url) + '" alt="p' + (idx + 1) + '" /></div>';
+      }).join("");
+    } else {
+      thumbsEl.style.display = "none";
+      thumbsEl.innerHTML = "";
+    }
+
+    document.getElementById("m-preset").textContent = (t.preset_name || t.preset_id) + " · " + t.engine;
+    document.getElementById("m-task-id").textContent = t.task_id;
+    document.getElementById("m-status").textContent = t.status + " · v" + curVer.version;
+    document.getElementById("m-prompt").textContent = t.prompt || "-";
+    document.getElementById("m-critic").textContent = t.critic_report || t.error || "暂无质检备注";
+    document.getElementById("m-downloads").innerHTML = buildDownloadButtons(curVer.downloads || t.downloads) || '<span class="kv">暂无可下载文件</span>';
+    document.getElementById("m-time").textContent = formatTime(t.updated_at || t.created_at);
+  }
+
+  function openModal(taskId) {
+    var found = allTasks.find(function (item) { return item.task_id === taskId; });
+    if (!found) return;
+    currentModalTask = found;
+    var vers = found.versions || [];
+    currentVersionIdx = vers.length ? vers.length - 1 : 0;
+    currentPageIdx = 0;
+    renderLightbox();
+    lightbox.classList.add("open");
+  }
+
+  function closeModal() {
+    lightbox.classList.remove("open");
+    currentModalTask = null;
+  }
+
+  async function loadTasks() {
+    statCount.textContent = "加载中...";
+    try {
+      var resp = await fetch("/api/gallery/tasks?limit=150");
+      var data = await resp.json();
+      allTasks = data.tasks || [];
+      var curPreset = presetSelect.value;
+      var opts = ['<option value="">全部预设</option>'];
+      (data.presets || []).forEach(function (p) {
+        opts.push('<option value="' + esc(p.id) + '">' + esc(p.name) + " (" + esc(p.id) + ")</option>");
+      });
+      presetSelect.innerHTML = opts.join("");
+      presetSelect.value = curPreset;
+      renderGrid();
+    } catch (err) {
+      statCount.textContent = "加载失败";
+      grid.innerHTML = '<div class="empty-state">无法获取任务列表：' + esc(err) + "</div>";
+    }
+  }
+
+  grid.addEventListener("click", function (e) {
+    var copyBtn = e.target.closest("[data-copy]");
+    if (copyBtn) { copyText(copyBtn.getAttribute("data-copy")); return; }
+    var openEl = e.target.closest("[data-open]");
+    if (openEl) { openModal(openEl.getAttribute("data-open")); }
+  });
+
+  enginePills.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-engine]");
+    if (!btn) return;
+    activeEngine = btn.getAttribute("data-engine") || "";
+    Array.from(enginePills.querySelectorAll(".filter-btn")).forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    renderGrid();
+  });
+
+  document.getElementById("modal-versions").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-vidx]");
+    if (!btn) return;
+    currentVersionIdx = parseInt(btn.getAttribute("data-vidx"), 10) || 0;
+    currentPageIdx = 0;
+    renderLightbox();
+  });
+
+  document.getElementById("modal-thumbs").addEventListener("click", function (e) {
+    var el = e.target.closest("[data-pidx]");
+    if (!el) return;
+    currentPageIdx = parseInt(el.getAttribute("data-pidx"), 10) || 0;
+    renderLightbox();
+  });
+
+  document.getElementById("m-copy-btn").addEventListener("click", function () {
+    if (currentModalTask) copyText(currentModalTask.task_id);
+  });
+  document.getElementById("modal-close").addEventListener("click", closeModal);
+  lightbox.addEventListener("click", function (e) { if (e.target === lightbox) closeModal(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+  searchInput.addEventListener("input", renderGrid);
+  presetSelect.addEventListener("change", renderGrid);
+  document.getElementById("refresh-btn").addEventListener("click", loadTasks);
+
+  loadTasks();
+})();
+</script>
+</body>
+</html>

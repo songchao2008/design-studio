@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("小红书高点击封面") }}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 68px 68px 56px 68px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(152deg, {{ theme.bg_start }} 0%, {{ theme.bg_end }} 100%);
+      color: {{ theme.text_primary }};
+      overflow: hidden;
+    }
+
+    {% if background_image_data_url %}
+    .bg-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("{{ background_image_data_url }}");
+      background-size: cover;
+      background-position: center;
+      opacity: {{ "0.68" if theme.is_dark else "0.64" }};
+      pointer-events: none;
+    }
+
+    .bg-texture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: {{
+        "linear-gradient(180deg, rgba(12,12,16,0.78) 0%, rgba(12,12,16,0.28) 56%, rgba(12,12,16,0.58) 100%)"
+        if theme.is_dark else
+        "linear-gradient(180deg, rgba(255,250,246,0.82) 0%, rgba(255,250,246,0.22) 58%, rgba(255,250,246,0.52) 100%)"
+      }};
+    }
+    {% endif %}
+
+    .ambient-glow-1 {
+      position: absolute;
+      top: -150px;
+      right: -130px;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(circle, {{ theme.glow_primary }} 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .ambient-glow-2 {
+      position: absolute;
+      bottom: -180px;
+      left: -140px;
+      width: 620px;
+      height: 620px;
+      border-radius: 50%;
+      background: radial-gradient(circle, {{ theme.glow_secondary }} 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .geo-grid {
+      position: absolute;
+      inset: 34px;
+      border: 1px solid {{ "rgba(255,255,255,0.10)" if theme.is_dark else "rgba(24,24,27,0.06)" }};
+      border-radius: 36px;
+      pointer-events: none;
+    }
+
+    .geo-ring {
+      position: absolute;
+      top: 110px;
+      right: -70px;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      border: 2px dashed {{ "rgba(255,255,255,0.14)" if theme.is_dark else "rgba(24,24,27,0.08)" }};
+      pointer-events: none;
+    }
+
+    .top-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: {{ theme.accent_soft }};
+      border: 1px solid {{ theme.card_border }};
+      color: {{ theme.accent }};
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .eyebrow-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: {{ theme.accent }};
+      box-shadow: 0 0 12px {{ theme.accent }};
+    }
+
+    .issue-chip {
+      font-size: 20px;
+      font-weight: 600;
+      color: {{ theme.text_secondary }};
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: {{ theme.card_bg }};
+      border: 1px solid {{ theme.card_border }};
+    }
+
+    .hero-block {
+      position: relative;
+      z-index: 2;
+      margin-top: 26px;
+      margin-bottom: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 30px;
+      text-align: {{ layout.align | default("left") }};
+    }
+
+    .main-title {
+      font-size: {{ title_size | default(76) }}px;
+      line-height: 1.2;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: {{ theme.text_primary }};
+      word-break: break-word;
+    }
+
+    .title-highlight {
+      display: inline;
+      color: {{ theme.accent }};
+      background: linear-gradient(180deg, transparent 58%, {{ theme.accent_soft }} 58%);
+      padding: 0 6px;
+      border-radius: 8px;
+    }
+
+    .subtitle-wrap {
+      display: flex;
+      align-items: stretch;
+      gap: 18px;
+    }
+
+    .subtitle-bar {
+      width: 6px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, {{ theme.accent }} 0%, transparent 100%);
+      flex-shrink: 0;
+    }
+
+    .subtitle {
+      font-size: {{ subtitle_size | default(32) }}px;
+      line-height: 1.5;
+      font-weight: 500;
+      color: {{ theme.text_secondary }};
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 4px;
+    }
+
+    .badge-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 16px;
+      background: {{ theme.card_bg }};
+      border: 1px solid {{ theme.card_border }};
+      color: {{ theme.text_primary }};
+      font-size: 23px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, {{ "0.24" if theme.is_dark else "0.05" }});
+    }
+
+    .badge-check {
+      color: {{ theme.accent }};
+      font-weight: 900;
+    }
+
+    .bottom-zone {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .callout-card {
+      padding: 32px 34px;
+      border-radius: 28px;
+      background: {{ theme.card_bg }};
+      border: 1.5px solid {{ theme.card_border }};
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, {{ "0.35" if theme.is_dark else "0.08" }});
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .callout-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .callout-kicker {
+      font-size: 22px;
+      font-weight: 800;
+      color: {{ theme.accent }};
+      letter-spacing: 0.03em;
+    }
+
+    .callout-cta {
+      font-size: 20px;
+      font-weight: 700;
+      color: {{ "#18181B" if theme.is_dark else "#FFFFFF" }};
+      background: {{ theme.accent }};
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+
+    .callout-body {
+      font-size: 26px;
+      line-height: 1.55;
+      font-weight: 500;
+      color: {{ theme.text_primary }};
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 20px;
+      font-weight: 600;
+      color: {{ theme.text_secondary }};
+      padding: 0 6px;
+    }
+
+    .footer-dots {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .footer-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: {{ theme.accent }};
+      opacity: 0.45;
+    }
+
+    .footer-dots span:first-child {
+      width: 24px;
+      border-radius: 999px;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    {% if background_image_data_url %}
+    <div class="bg-texture"></div>
+    {% endif %}
+    <div class="ambient-glow-1"></div>
+    <div class="ambient-glow-2"></div>
+    <div class="geo-grid"></div>
+    <div class="geo-ring"></div>
+
+    <header class="top-bar">
+      <div class="eyebrow-pill">
+        <span class="eyebrow-dot"></span>
+        <span>{{ design.eyebrow }}</span>
+      </div>
+      <div class="issue-chip">精选干货</div>
+    </header>
+
+    <main class="hero-block">
+      <h1 class="main-title">{{ highlighted_title_html | safe }}</h1>
+
+      <div class="subtitle-wrap">
+        <div class="subtitle-bar"></div>
+        <p class="subtitle">{{ design.subtitle }}</p>
+      </div>
+
+      {% if design.badges %}
+      <div class="badges-row">
+        {% for badge in design.badges[:4] %}
+        <div class="badge-item">
+          <span class="badge-check">✦</span>
+          <span>{{ badge }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </main>
+
+    <footer class="bottom-zone">
+      <div class="callout-card">
+        <div class="callout-top">
+          <span class="callout-kicker">{{ design.callout_card.kicker }}</span>
+          <span class="callout-cta">{{ design.callout_card.cta }}</span>
+        </div>
+        <p class="callout-body">{{ design.callout_card.body }}</p>
+      </div>
+
+      <div class="footer-row">
+        <span>{{ design.footer_tag }}</span>
+        <div class="footer-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

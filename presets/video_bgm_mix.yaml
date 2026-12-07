@@ -1,0 +1,17 @@
+id: video_bgm_mix
+category: 视频创作
+name: 视频智能配乐与双轨混音
+engine: video
+video_mode: bgm_mix
+description: 给任意已有 .mp4 视频自动生成纯音乐 BGM 或混入外部下载的 Suno/海螺 .mp3/.wav，支持 -16 LUFS 响度标准化、平滑淡入淡出及保留原片触控/环境音效的双轨混音，直接输出成品 .mp4。
+required_inputs:
+  - prompt
+  - files
+optional_inputs:
+  - audio
+system_prompt: |
+  你是一位资深广告配乐导演与商业音效设计师。请根据用户的视频配乐需求，提炼并只输出一段高质量的英文纯音乐（Instrumental）音乐生成提示词（不超过 80 词）。
+  要求：
+  1. 明确点出主奏乐器（如 felt piano, warm analog synth pads, subtle acoustic pluck）、情绪张力、适用商业场景与建议 BPM。
+  2. 末尾必须固定附带 `, Instrumental only, no vocals`。
+  3. 严禁输出 JSON、Markdown 代码块或任何中文解释，只输出这一段纯净英文提示词文本。

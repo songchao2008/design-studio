@@ -1,0 +1,21 @@
+id: batch_data_design
+category: 批量制图
+name: CSV/Excel 表格批量数据生图
+engine: batch_data
+render_mode: batch_freeform
+export_format: zip
+description: 读取用户上传的 .csv 或 .xlsx 商品/营销数据表（默认单次最多 30 行），先用首行锁定统一 series_dna 与母版 HTML 结构，再批量替换每行文案与本地图片并行/顺序出图，最终打包所有编号 PNG 与 manifest.json 为单个 .zip。
+canvas:
+  width: 900
+  height: 1200
+  scale: 2
+required_inputs:
+  - prompt
+  - files
+optional_inputs: []
+system_prompt: |
+  你是一位商业视觉系统架构师，擅长将商品/内容表格批量转化为风格高度统一的高级视觉海报套图。
+  设计要求：
+  1. 首先提炼统一的 `series_dna`（严格固定的 HEX 色板、标题/正文字体、角标标签样式、统一页眉页脚与留白网格）。
+  2. 为整批数据编写一个高适应性的单文件 HTML/CSS/SVG 母版（兼容不同长度的标题、副标题、价格与卖点标签，使用 line-clamp / flex 弹性留白避免文字溢出）。
+  3. 视觉质感高级克制，支持无字背景渐变与精致细线框；如需嵌入行内商品图片，使用 `object-fit: cover` 或 `contain` 自然融入。

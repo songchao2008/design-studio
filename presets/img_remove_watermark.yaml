@@ -1,0 +1,13 @@
+id: img_remove_watermark
+category: 图像处理
+name: 去水印与杂物消除
+engine: atomic
+atomic_op: remove_watermark
+description: 使用 VLM 自动识别图片中的角落文字水印、Logo 角标或指令指定的杂物边界框，再通过 OpenCV Telea 修复算法无痕擦除。
+canvas:
+  width: 1200
+  height: 1200
+required_inputs:
+  - prompt
+  - files
+optional_inputs: []

@@ -1,0 +1,13 @@
+id: img_smart_crop
+category: 图像处理
+name: 智能主体裁剪
+engine: atomic
+atomic_op: smart_crop
+description: 结合 VLM 视觉主体定位（detect_subject_box）与无损智能裁剪，自动围绕画面核心主体按指定比例（支持 1:1、3:4、4:3、16:9、9:16，默认 3:4）精准裁切构图。
+canvas:
+  width: 900
+  height: 1200
+required_inputs:
+  - prompt
+  - files
+optional_inputs: []

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("电商详情卖点模块图") }}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 64px 66px 56px 66px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(170deg, #F4F7FB 0%, #E4ECF5 100%);
+      color: #0F172A;
+      overflow: hidden;
+    }
+
+    {% if background_image_data_url %}
+    .bg-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("{{ background_image_data_url }}");
+      background-size: cover;
+      background-position: center;
+      opacity: 0.44;
+      pointer-events: none;
+    }
+
+    .bg-texture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(244, 247, 251, 0.88) 0%, rgba(244, 247, 251, 0.35) 55%, rgba(228, 236, 245, 0.86) 100%);
+    }
+    {% endif %}
+
+    .studio-arc {
+      position: absolute;
+      top: 320px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 980px;
+      height: 760px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(29, 78, 216, 0.14) 0%, transparent 66%);
+      pointer-events: none;
+    }
+
+    .top-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+
+    .eyebrow-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .eyebrow-pill {
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: #DBEAFE;
+      color: #1D4ED8;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .spec-chip {
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: #0F172A;
+      color: #F8FAFC;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .title {
+      font-size: {{ title_size | default(72) }}px;
+      line-height: 1.18;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #0F172A;
+    }
+
+    .subtitle {
+      font-size: {{ subtitle_size | default(30) }}px;
+      line-height: 1.48;
+      font-weight: 500;
+      color: #475569;
+      max-width: 940px;
+    }
+
+    .product-showcase {
+      position: relative;
+      z-index: 2;
+      height: 670px;
+      width: 100%;
+      border-radius: 40px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(236, 243, 252, 0.78) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: inset 0 2px 24px rgba(255, 255, 255, 0.85), 0 24px 60px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      overflow: hidden;
+    }
+
+    .pedestal-light {
+      position: absolute;
+      bottom: 54px;
+      width: 640px;
+      height: 130px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.20) 0%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .pedestal-ring {
+      position: absolute;
+      bottom: 72px;
+      width: 560px;
+      height: 82px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(29, 78, 216, 0.16);
+      pointer-events: none;
+    }
+
+    .product-img {
+      position: relative;
+      z-index: 2;
+      max-width: 82%;
+      max-height: 540px;
+      object-fit: contain;
+      filter: drop-shadow(0 28px 40px rgba(15, 23, 42, 0.25)) drop-shadow(0 8px 14px rgba(15, 23, 42, 0.12));
+    }
+
+    .product-fallback {
+      position: relative;
+      z-index: 2;
+      width: 440px;
+      height: 440px;
+      border-radius: 36px;
+      background: linear-gradient(145deg, #FFFFFF 0%, #EFF6FF 100%);
+      border: 2px solid rgba(29, 78, 216, 0.16);
+      box-shadow: 0 32px 64px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 32px;
+      text-align: center;
+    }
+
+    .fallback-icon {
+      width: 104px;
+      height: 104px;
+      border-radius: 28px;
+      background: #1D4ED8;
+      color: #FFFFFF;
+      font-size: 42px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fallback-text {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0F172A;
+    }
+
+    .fallback-sub {
+      font-size: 20px;
+      color: #64748B;
+    }
+
+    .bottom-specs {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .spec-card {
+      padding: 28px 24px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .spec-metric {
+      font-size: 46px;
+      line-height: 1.08;
+      font-weight: 900;
+      color: #1D4ED8;
+      letter-spacing: -0.02em;
+    }
+
+    .spec-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0F172A;
+    }
+
+    .spec-desc {
+      font-size: 21px;
+      line-height: 1.45;
+      color: #475569;
+    }
+
+    .trust-bar {
+      padding: 20px 32px;
+      border-radius: 22px;
+      background: #0F172A;
+      color: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 23px;
+      font-weight: 700;
+    }
+
+    .trust-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #2563EB;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    {% if background_image_data_url %}
+    <div class="bg-texture"></div>
+    {% endif %}
+    <div class="studio-arc"></div>
+
+    <header class="top-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow-pill">{{ design.eyebrow }}</span>
+        <span class="spec-chip">{{ design.spec_highlight }}</span>
+      </div>
+      <h1 class="title">{{ design.title | replace('\n', '<br>') | safe }}</h1>
+      <p class="subtitle">{{ design.subtitle }}</p>
+    </header>
+
+    <section class="product-showcase">
+      <div class="pedestal-light"></div>
+      <div class="pedestal-ring"></div>
+      {% if product_image_data_url %}
+      <img class="product-img" src="{{ product_image_data_url }}" alt="商品实拍展示" />
+      {% else %}
+      <div class="product-fallback">
+        <div class="fallback-icon">精</div>
+        <div class="fallback-text">商品参数细节展台</div>
+        <div class="fallback-sub">支持传入本地透明底商品图自动合成投影</div>
+      </div>
+      {% endif %}
+    </section>
+
+    <footer class="bottom-specs">
+      <div class="spec-grid">
+        {% for card in design.spec_cards[:3] %}
+        <div class="spec-card">
+          <div class="spec-metric">{{ card.metric }}</div>
+          <div class="spec-title">{{ card.title }}</div>
+          <div class="spec-desc">{{ card.desc }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="trust-bar">
+        {% for badge in design.trust_badges[:3] %}
+        <div class="trust-item">
+          <span class="trust-check">✓</span>
+          <span>{{ badge }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

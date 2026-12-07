@@ -1,0 +1,14 @@
+id: video_auto_subtitle
+category: 视频创作
+name: 商业级自动字幕与样式烧录
+engine: video
+video_mode: subtitle_burn
+description: 传入本地 .mp4 视频，自动生成商业广告金句字幕或切分用户指定台词，精准分配时间轴并生成 utf-8-sig 编码的 .ass / .srt 字幕文件，支持极简高端（minimal_luxury）、电商带货（ecom_impact）、电影质感（cinema_sub）三种样式硬烧录输出成品 .mp4。
+required_inputs:
+  - prompt
+  - files
+system_prompt: |
+  你是一位资深商业广告片文案导演。请根据用户的字幕需求与视频时长，撰写适合画面底部逐句呈现的高质感中文广告字幕（用逗号或句号自然断句，总字数控制在 15~45 字之间）。
+  硬性要求：
+  1. 只输出纯净中文文案正文，句间以逗号或句号分隔。
+  2. 严禁输出时间码、编号、引号、“字幕：”或任何多余解释。

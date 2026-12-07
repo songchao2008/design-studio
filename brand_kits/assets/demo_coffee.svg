@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="60" viewBox="0 0 220 60" role="img" aria-label="山岚咖啡">
+  <g fill="none" stroke="#A45A32" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 44c0-13 8-24 22-24s22 11 22 24"/>
+    <path d="M24 44h32"/>
+    <path d="M33 20c-4-6-1-11 4-14 1 5 5 8 5 13"/>
+  </g>
+  <text x="76" y="30" font-family="LXGWWenKai, Songti SC, serif" font-size="21" fill="#241C17" letter-spacing="2">山岚咖啡</text>
+  <text x="77" y="46" font-family="Arial, sans-serif" font-size="9" fill="#A45A32" letter-spacing="2.4">SHANLAN COFFEE</text>
+</svg>

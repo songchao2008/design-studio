@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("大字报高点击封面") }}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 58px 58px 50px 58px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(155deg, #121216 0%, #1F172A 100%);
+      color: #FFFFFF;
+      overflow: hidden;
+    }
+
+    {% if background_image_data_url %}
+    .bg-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("{{ background_image_data_url }}");
+      background-size: cover;
+      background-position: center;
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    .bg-texture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(14, 14, 18, 0.84) 0%, rgba(18, 18, 22, 0.56) 55%, rgba(14, 14, 18, 0.88) 100%);
+    }
+    {% endif %}
+
+    .color-block-top {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 340px;
+      height: 340px;
+      background: #D9F99D;
+      clip-path: polygon(100% 0, 0 0, 100% 100%);
+      opacity: 0.92;
+      pointer-events: none;
+    }
+
+    .accent-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 14px;
+      height: 100%;
+      background: linear-gradient(180deg, #D9F99D 0%, #FACC15 55%, #FB7185 100%);
+      pointer-events: none;
+    }
+
+    .top-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 14px;
+    }
+
+    .impact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 26px;
+      border-radius: 12px;
+      background: #D9F99D;
+      color: #111827;
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      box-shadow: 6px 6px 0 #FACC15;
+    }
+
+    .hot-tag {
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: #111827;
+      border: 2px solid #111827;
+      color: #D9F99D;
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .hero-block {
+      position: relative;
+      z-index: 2;
+      padding-left: 14px;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .main-title {
+      font-size: {{ title_size | default(90) }}px;
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      color: #FFFFFF;
+    }
+
+    .title-highlight {
+      display: inline-block;
+      background: #D9F99D;
+      color: #111827;
+      padding: 2px 14px;
+      border-radius: 10px;
+      box-shadow: 0 8px 0 #FACC15;
+      margin: 4px 2px;
+    }
+
+    .subtitle {
+      font-size: {{ subtitle_size | default(32) }}px;
+      line-height: 1.48;
+      font-weight: 600;
+      color: #E5E7EB;
+      background: rgba(255, 255, 255, 0.07);
+      border-left: 6px solid #FACC15;
+      padding: 16px 22px;
+      border-radius: 0 14px 14px 0;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .bold-badge {
+      padding: 12px 22px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: #111827;
+      font-size: 23px;
+      font-weight: 900;
+      box-shadow: 4px 4px 0 #FACC15;
+    }
+
+    .bottom-zone {
+      position: relative;
+      z-index: 2;
+      padding-left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .callout-summary {
+      padding: 24px 28px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .callout-kicker {
+      font-size: 21px;
+      font-weight: 900;
+      color: #FACC15;
+    }
+
+    .callout-body {
+      font-size: 25px;
+      line-height: 1.5;
+      font-weight: 600;
+      color: #F9FAFB;
+    }
+
+    .cta-banner {
+      padding: 24px 32px;
+      border-radius: 20px;
+      background: linear-gradient(90deg, #D9F99D 0%, #FACC15 100%);
+      color: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 28px;
+      font-weight: 900;
+      box-shadow: 0 14px 32px rgba(250, 204, 21, 0.25);
+    }
+
+    .cta-pill {
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: #111827;
+      color: #D9F99D;
+      font-size: 22px;
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    {% if background_image_data_url %}
+    <div class="bg-texture"></div>
+    {% endif %}
+    <div class="color-block-top"></div>
+    <div class="accent-stripe"></div>
+
+    <header class="top-header">
+      <div class="impact-pill">⚡ {{ design.eyebrow }}</div>
+      <div class="hot-tag">高点击爆款</div>
+    </header>
+
+    <main class="hero-block">
+      <h1 class="main-title">{{ highlighted_title_html | safe }}</h1>
+
+      <p class="subtitle">{{ design.subtitle }}</p>
+
+      {% if design.badges %}
+      <div class="badges-row">
+        {% for badge in design.badges[:4] %}
+        <div class="bold-badge"># {{ badge }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </main>
+
+    <footer class="bottom-zone">
+      <div class="callout-summary">
+        <div class="callout-kicker">{{ design.callout_card.kicker }}</div>
+        <p class="callout-body">{{ design.callout_card.body }}</p>
+      </div>
+
+      <div class="cta-banner">
+        <span>{{ design.footer_tag }}</span>
+        <span class="cta-pill">{{ design.callout_card.cta }} →</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

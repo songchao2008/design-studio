@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ design.title | default("商业汇报 PPT 数据观点页") }}</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .slide {
+      position: relative;
+      width: {{ canvas.width }}px;
+      height: {{ canvas.height }}px;
+      padding: 68px 92px 58px 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(145deg, {{ theme.bg_start }} 0%, {{ theme.bg_end }} 100%);
+      color: {{ theme.text_primary }};
+      overflow: hidden;
+    }
+
+    {% if background_image_data_url %}
+    .bg-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("{{ background_image_data_url }}");
+      background-size: cover;
+      background-position: center;
+      opacity: 0.40;
+      pointer-events: none;
+    }
+
+    .bg-texture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(9, 17, 30, 0.88) 0%, rgba(16, 30, 54, 0.62) 60%, rgba(9, 17, 30, 0.86) 100%);
+    }
+    {% endif %}
+
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 96px 96px;
+      pointer-events: none;
+    }
+
+    .glow-right {
+      position: absolute;
+      top: -180px;
+      right: -120px;
+      width: 720px;
+      height: 720px;
+      border-radius: 50%;
+      background: radial-gradient(circle, {{ theme.glow_primary }} 0%, transparent 66%);
+      pointer-events: none;
+    }
+
+    .glow-left {
+      position: absolute;
+      bottom: -220px;
+      left: -140px;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      background: radial-gradient(circle, {{ theme.glow_secondary }} 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .header-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1px solid {{ theme.card_border }};
+    }
+
+    .section-index {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: {{ theme.accent }};
+    }
+
+    .eyebrow-chip {
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: {{ theme.accent_soft }};
+      border: 1px solid {{ theme.card_border }};
+      color: {{ theme.accent }};
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .title-zone {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .slide-title {
+      font-size: {{ title_size | default(64) }}px;
+      line-height: 1.18;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: {{ theme.text_primary }};
+    }
+
+    .slide-subtitle {
+      font-size: {{ subtitle_size | default(26) }}px;
+      line-height: 1.48;
+      color: {{ theme.text_secondary }};
+      max-width: 1380px;
+    }
+
+    .kpi-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      margin: 18px 0;
+    }
+
+    .kpi-card {
+      padding: 40px 38px 36px 38px;
+      border-radius: 28px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+      border: 1px solid {{ theme.card_border }};
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 360px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 36px;
+      right: 36px;
+      height: 5px;
+      border-radius: 0 0 6px 6px;
+      background: {{ theme.accent }};
+    }
+
+    .kpi-index {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: {{ theme.text_secondary }};
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .kpi-value {
+      font-size: 108px;
+      line-height: 1.0;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: {{ theme.accent }};
+    }
+
+    .kpi-unit {
+      font-size: 40px;
+      font-weight: 800;
+      color: #7DD3FC;
+    }
+
+    .kpi-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 30px;
+      font-weight: 800;
+      color: {{ theme.text_primary }};
+    }
+
+    .kpi-note {
+      font-size: 22px;
+      line-height: 1.45;
+      color: {{ theme.text_secondary }};
+    }
+
+    .kpi-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .kpi-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, {{ theme.accent }} 0%, #818CF8 100%);
+    }
+
+    .bottom-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .conclusion-bar {
+      padding: 24px 32px;
+      border-radius: 20px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      border-left: 8px solid {{ theme.accent }};
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .conclusion-badge {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: {{ theme.accent }};
+      color: #082F49;
+      font-size: 20px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .conclusion-text {
+      font-size: 25px;
+      line-height: 1.45;
+      font-weight: 600;
+      color: {{ theme.text_primary }};
+    }
+
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid {{ theme.card_border }};
+      font-size: 20px;
+      font-weight: 600;
+      color: {{ theme.text_secondary }};
+    }
+
+    .footer-accent {
+      color: {{ theme.accent }};
+    }
+  </style>
+</head>
+<body>
+  <div class="slide">
+    {% if background_image_data_url %}
+    <div class="bg-texture"></div>
+    {% endif %}
+    <div class="grid-overlay"></div>
+    <div class="glow-right"></div>
+    <div class="glow-left"></div>
+
+    <header class="header-bar">
+      <div class="section-index">{{ design.section_index }}</div>
+      <div class="eyebrow-chip">{{ design.eyebrow }}</div>
+    </header>
+
+    <section class="title-zone">
+      <h1 class="slide-title">{{ design.title | replace('\n', '<br>') | safe }}</h1>
+      <p class="slide-subtitle">{{ design.subtitle }}</p>
+    </section>
+
+    <main class="kpi-grid">
+      {% set bar_widths = ["88%", "76%", "96%"] %}
+      {% for metric in design.key_metrics[:3] %}
+      <div class="kpi-card">
+        <div class="kpi-index">KPI 0{{ loop.index }} / KEY METRIC</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ metric.value }}</span>
+          {% if metric.unit %}
+          <span class="kpi-unit">{{ metric.unit }}</span>
+          {% endif %}
+        </div>
+        <div class="kpi-meta">
+          <div class="kpi-label">{{ metric.label }}</div>
+          <div class="kpi-note">{{ metric.note }}</div>
+        </div>
+        <div class="kpi-bar-track">
+          <div class="kpi-bar-fill" style="width: {{ bar_widths[loop.index0] }};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </main>
+
+    <footer class="bottom-wrap">
+      {% set summary_text = design.conclusion %}
+      {% if not summary_text and design.bullet_points %}
+        {% set summary_text = design.bullet_points | map(attribute='heading') | join(' · ') %}
+      {% endif %}
+      <div class="conclusion-bar">
+        <span class="conclusion-badge">核心结论</span>
+        <span class="conclusion-text">{{ summary_text }}</span>
+      </div>
+
+      <div class="footer-bar">
+        <span>{{ design.presenter }}</span>
+        <span class="footer-accent">DATA INSIGHTS · 16:9</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
