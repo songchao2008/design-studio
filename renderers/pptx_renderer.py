@@ -734,6 +734,40 @@ _RENDERERS = {
 # ---------------------------------------------------------------------------
 # public entry point
 # ---------------------------------------------------------------------------
+def _resolve_hybrid_font_name(font_family: str) -> tuple[str, bool]:
+    """Map browser CSS font-family to Windows PPT font without matching 'sans-serif' as 'serif'."""
+    tokens = [t.strip().strip("\"'").lower() for t in str(font_family or "").split(",") if t.strip()]
+    primary = tokens[0] if tokens else ""
+    is_condensed = any(k in primary for k in ("smiley", "condensed", "narrow", "din", "bebas", "oswald"))
+    is_serif = (
+        bool(primary)
+        and "sans" not in primary
+        and any(k in primary for k in ("song", "simsun", "nsimsun", "fangsong", "kai", "ming", "serif"))
+    )
+    return ("SimSun" if is_serif else FONT_NAME), is_condensed
+
+
+def _ensure_pictures_at_bottom(slide: Any) -> None:
+    """Guarantee every <p:pic> element sits before all <p:sp> textboxes in spTree (bottom Z-order)."""
+    try:
+        sp_tree = slide.shapes._spTree  # noqa: SLF001 - python-pptx XML tree order
+        pics = [el for el in list(sp_tree) if el.tag.endswith("}pic")]
+        if not pics:
+            return
+        insert_after = sp_tree.find(qn("p:grpSpPr"))
+        for pic in pics:
+            sp_tree.remove(pic)
+        if insert_after is not None:
+            idx = list(sp_tree).index(insert_after) + 1
+            for offset, pic in enumerate(pics):
+                sp_tree.insert(idx + offset, pic)
+        else:
+            for offset, pic in enumerate(pics):
+                sp_tree.insert(offset, pic)
+    except Exception:  # pragma: no cover - defensive Z-order guard
+        pass
+
+
 def export_hybrid_slides_to_pptx(
     slides_assets: list[dict[str, Any]],
     output_path: Any,
@@ -781,20 +815,50 @@ def export_hybrid_slides_to_pptx(
             try:
                 bx = float(block.get("x") or 0)
                 by = float(block.get("y") or 0)
-                bw = max(2.0, float(block.get("w") or 0))
-                bh = max(2.0, float(block.get("h") or 0))
+                bw = max(4.0, float(block.get("w") or 0))
+                bh = max(4.0, float(block.get("h") or 0))
             except (TypeError, ValueError):
                 continue
-            left = Inches(bx / canvas_w * width_in)
-            top = Inches(by / canvas_h * height_in)
-            width = Inches(bw / canvas_w * width_in * 1.04)
-            height = Inches(bh / canvas_h * height_in * 1.08)
-            if left >= prs.slide_width or top >= prs.slide_height:
+
+            font_name, is_condensed = _resolve_hybrid_font_name(str(block.get("font_family") or ""))
+            raw_size = float(block.get("font_size_px") or 16)
+            font_pt = max(8.0, round(raw_size * 0.75, 1))
+            line_px = float(block.get("line_height_px") or raw_size * 1.4)
+            is_single_line = ("\n" not in text) and (bh <= line_px * 1.55)
+
+            # Condensed web fonts (e.g. SmileySans) measure ~30% narrower in Chromium than
+            # Microsoft YaHei in PowerPoint/WPS; widen boxes so titles & KPIs never wrap unexpectedly.
+            w_scale = 1.38 if is_condensed else (1.14 if is_single_line else 1.08)
+            h_scale = 1.18 if is_single_line else 1.12
+
+            orig_left_in = max(0.0, bx / canvas_w * width_in)
+            orig_top_in = max(0.0, by / canvas_h * height_in)
+            orig_w_in = max(0.06, bw / canvas_w * width_in)
+            target_w_in = max(orig_w_in, orig_w_in * w_scale)
+            target_h_in = max(0.08, bh / canvas_h * height_in * h_scale)
+
+            align_key = str(block.get("text_align") or "left").lower()
+            extra_w_in = max(0.0, target_w_in - orig_w_in)
+            if align_key == "right":
+                adj_left_in = max(0.0, orig_left_in - extra_w_in)
+            elif align_key == "center":
+                adj_left_in = max(0.0, orig_left_in - extra_w_in / 2.0)
+            else:
+                adj_left_in = orig_left_in
+
+            if adj_left_in >= width_in - 0.05 or orig_top_in >= height_in - 0.05:
                 continue
+            target_w_in = min(target_w_in, width_in - adj_left_in)
+            target_h_in = min(target_h_in, height_in - orig_top_in)
+
+            left = Inches(adj_left_in)
+            top = Inches(orig_top_in)
+            width = Inches(target_w_in)
+            height = Inches(target_h_in)
 
             box = slide.shapes.add_textbox(left, top, width, height)
             tf = box.text_frame
-            tf.word_wrap = True
+            tf.word_wrap = not (is_single_line and len(text) <= 24)
             tf.margin_left = 0
             tf.margin_right = 0
             tf.margin_top = 0
@@ -805,8 +869,6 @@ def export_hybrid_slides_to_pptx(
             except Exception:  # pragma: no cover
                 pass
 
-            raw_size = float(block.get("font_size_px") or 16)
-            font_pt = max(8, round(raw_size * 0.75, 1))
             weight = str(block.get("font_weight") or "400").strip().lower()
             try:
                 bold = int(float(weight)) >= 600
@@ -819,15 +881,8 @@ def export_hybrid_slides_to_pptx(
             except (TypeError, ValueError):
                 r, g, b = 27, 36, 50
 
-            align_key = str(block.get("text_align") or "left").lower()
             align = PP_ALIGN.CENTER if align_key == "center" else PP_ALIGN.RIGHT if align_key == "right" else PP_ALIGN.LEFT
-
-            family = str(block.get("font_family") or "").lower()
-            serif = any(k in family for k in ("serif", "song", "sun", "ming", "kai"))
-            font_name = "SimSun" if serif else FONT_NAME
-
-            line_px = float(block.get("line_height_px") or raw_size * 1.4)
-            line_spacing = max(0.8, min(2.0, (line_px * 0.75) / max(1.0, font_pt)))
+            line_spacing = max(0.85, min(2.0, (line_px * 0.75) / max(1.0, font_pt)))
 
             lines = text.split("\n")
             for idx, line in enumerate(lines):
@@ -840,6 +895,8 @@ def export_hybrid_slides_to_pptx(
                 run.font.bold = bold
                 run.font.color.rgb = RGBColor(r, g, b)
                 _set_run_font(run, font_name)
+
+        _ensure_pictures_at_bottom(slide)
 
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)

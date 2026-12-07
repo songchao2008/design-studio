@@ -42,6 +42,7 @@ LAYOUT_COLLISION_IRON_RULES = """
    - 卡片内若使用大号编号水印（如 `01 / 02 / 03`），必须通过 `padding-right`（至少 `52px`）或独立栏位与左侧标题彻底隔离，或移至卡片顶部独立成行，严禁文字变长（如 6~8 字）时与水印发生交叉或重叠；
    - 侧边竖排装饰字必须严格限制高度范围（仅限主视觉区侧边），禁止向下延伸穿过底部卡片或页脚区。
 3. 页脚安全留白：主体内容区（含底部卖点卡片、价格标签卡等）与底部页脚分割线/页脚文字之间，必须保留至少 `24px~32px` 的清晰呼吸间距，严禁卡片底边紧贴页脚线。
+4. 线条与表格防裁切：所有装饰性 SVG 折线/斜线与水平分割线必须与文字区块严格隔离（留足上下间距），严禁任何线条从文字中部横穿；表格左侧若带彩色竖条或边框，首列单元格（含 `01~04` 编号）必须留足 `padding-left >= 14px`，严禁数字左半边被裁切。
 """.strip()
 
 ECHARTS_FREEFORM_RULES = """
@@ -54,7 +55,8 @@ ECHARTS_FREEFORM_RULES = """
    - 必须显式设置 `"animation": false` 与 `"backgroundColor": "transparent"`；
    - 容器元素必须拥有明确的 CSS 像素宽度与高度（如 `width: 100%; height: 320px;`），避免高度塌陷；
    - `color`、坐标轴线 `splitLine.lineStyle.color`、坐标轴/标签文字 `color` 必须严格对齐当前配色 / `series_dna` HEX 色值；
-   - 请通过 `grid` 留足上下左右边距（如 `left: 56, right: 24, top: 38, bottom: 36`），并开启系列数值标签 `label: { "show": true, "position": "top" }` 让阅读一目了然。
+   - 请通过 `grid` 留足上下左右边距（如 `left: 56, right: 24, top: 38, bottom: 36`），并开启系列数值标签让阅读一目了然；
+   - **双系列组合图防叠字铁律**：若同一张图同时包含柱状图与折线图，严禁两个系列同时使用 `position: "top"` 导致数字重叠！必须错开位置：柱状图设 `label: { "show": true, "position": "insideTop", "color": "#FFFFFF" }`（或置于柱体内部），折线图设 `label: { "show": true, "position": "top", "distance": 8 }`。
 """.strip()
 
 

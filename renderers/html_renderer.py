@@ -772,11 +772,22 @@ _HYBRID_TEXT_EXTRACT_JS = r"""
   const SVG_TAGS = new Set(['svg','path','g','rect','circle','text','tspan','line','polygon','polyline','ellipse','defs','use','foreignobject','mask','clippath','pattern','linearGradient']);
   const SKIP_TAGS = new Set(['SCRIPT','STYLE','NOSCRIPT','TEMPLATE','HEAD','META','LINK','TITLE','BR','HR','IMG','VIDEO','AUDIO','CANVAS','IFRAME','INPUT','TEXTAREA','SELECT','OPTION','svg']);
 
-  const parseColor = (s) => {
-    const m = String(s || '').match(/rgba?\(([^)]+)\)/);
-    if (!m) return [27, 36, 50];
-    const p = m[1].split(',').map((v) => parseFloat(v));
-    return [Math.round(p[0] || 0), Math.round(p[1] || 0), Math.round(p[2] || 0)];
+  const parseColor = (st) => {
+    const pick = (s) => {
+      const m = String(s || '').match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const p = m[1].split(',').map((v) => parseFloat(v));
+      const a = p.length >= 4 && !Number.isNaN(p[3]) ? p[3] : 1;
+      if (a <= 0.02) return null;
+      return [Math.round(p[0] || 0), Math.round(p[1] || 0), Math.round(p[2] || 0)];
+    };
+    const fill = pick(st.webkitTextFillColor);
+    if (fill) return fill;
+    const c = pick(st.color);
+    if (c) return c;
+    const bgMatch = String(st.backgroundImage || '').match(/rgba?\([^)]+\)/);
+    const bgc = bgMatch ? pick(bgMatch[0]) : null;
+    return bgc;
   };
   const alignOf = (s) => {
     const v = String(s || '').toLowerCase();
@@ -786,10 +797,14 @@ _HYBRID_TEXT_EXTRACT_JS = r"""
     return 'left';
   };
   const visible = (el) => {
-    const st = getComputedStyle(el);
-    if (st.display === 'none' || st.visibility === 'hidden' || st.visibility === 'collapse') return false;
-    if (parseFloat(st.opacity || '1') === 0) return false;
-    if (st.clipPath === 'inset(50%)') return false;
+    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+      const st = getComputedStyle(cur);
+      if (st.display === 'none' || st.visibility === 'hidden' || st.visibility === 'collapse') return false;
+      if (parseFloat(st.opacity || '1') <= 0.02) return false;
+      if (st.clipPath === 'inset(50%)') return false;
+    }
+    const selfSt = getComputedStyle(el);
+    if (!parseColor(selfSt)) return false;
     return true;
   };
   const isInline = (el) => {
@@ -861,7 +876,7 @@ _HYBRID_TEXT_EXTRACT_JS = r"""
             x: box.left, y: box.top, w: box.width, h: box.height,
             font_size_px: fs,
             font_weight: String(st.fontWeight || '400'),
-            color_rgb: parseColor(st.color),
+            color_rgb: parseColor(st) || [27, 36, 50],
             text_align: alignOf(st.textAlign),
             line_height_px: lh,
             font_family: String(st.fontFamily || ''),
