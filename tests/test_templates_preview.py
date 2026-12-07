@@ -42,7 +42,7 @@ async def run_verification() -> None:
     registry = PresetRegistry()
     renderer = HTMLRenderer()
 
-    # 1. Verify GET /presets returns all 6 presets
+    # 1. Verify GET /presets matches all YAML presets on disk (>= 20)
     client = TestClient(app)
     resp = client.get("/presets")
     assert resp.status_code == 200
@@ -58,7 +58,10 @@ async def run_verification() -> None:
         "social_info_card",
     }
     assert expected_ids.issubset(preset_ids), f"Missing presets: {expected_ids - preset_ids}"
-    assert len(presets_list) == 6, f"Expected 6 presets, got {len(presets_list)}: {preset_ids}"
+    yaml_presets_count = len(list((PROJECT_ROOT / "presets").glob("*.yaml")))
+    assert len(presets_list) == yaml_presets_count and len(presets_list) >= 20, (
+        f"Expected {yaml_presets_count} (>= 20) presets, got {len(presets_list)}: {preset_ids}"
+    )
     print(f"[1/4] GET /presets 验证通过：共 {len(presets_list)} 个预设 -> {sorted(preset_ids)}")
 
     # 2. Verify multi-template style_key routing and fallback

@@ -13,6 +13,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-noto-cjk \
     fontconfig \
+    ffmpeg \
     ca-certificates \
     && fc-cache -fv \
     && rm -rf /var/lib/apt/lists/*
@@ -22,7 +23,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt \
     && python -m playwright install --with-deps chromium
 
 COPY . /app
-RUN mkdir -p /app/outputs
+RUN mkdir -p /app/outputs/assets /app/assets/fonts /app/assets/js /app/brand_kits /app/web
 
 EXPOSE 8765
 

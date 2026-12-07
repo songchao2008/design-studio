@@ -1,19 +1,35 @@
+# Web 网关 & 数据校验
 fastapi>=0.115.0
-uvicorn>=0.32.0
+uvicorn[standard]>=0.32.0
 pydantic>=2.9.0
+python-multipart>=0.0.9
+
+# 异步数据库与配置管理
+aiosqlite>=0.20.0
 pyyaml>=6.0.2
-jinja2>=3.1.4
-playwright>=1.48.0
+python-dotenv>=1.0.1
+
+# LLM / VLM / 媒体生成 API 客户端
 openai>=1.55.0
 httpx>=0.27.0
-typer>=0.12.5
-mcp>=1.2.0
-python-dotenv>=1.0.1
-aiosqlite>=0.20.0
+
+# 模板引擎、无头浏览器渲染与多格式文档导出
+jinja2>=3.1.4
+playwright>=1.48.0
 pillow>=10.4.0
-opencv-python-headless>=4.10.0
-rembg>=2.0.59
-onnxruntime>=1.19.0
 python-pptx>=1.0.2
 python-docx>=1.1.2
 pypdf>=5.0.0
+openpyxl>=3.1.2
+
+# 图像处理与视觉算法
+numpy>=1.26.0
+opencv-python-headless>=4.10.0
+
+# 双端调度外壳（CLI & MCP）
+typer>=0.12.5
+mcp>=1.2.0
+
+# 可选重型依赖（本地 U2Net 智能抠图；未安装时自动回退为 OpenCV GrabCut，不影响核心服务启动）
+# 如需启用离线 AI 精细抠图，请单独执行：
+#   pip install "rembg>=2.0.59" "onnxruntime>=1.19.0"
