@@ -77,9 +77,21 @@ async def _vlm_create_with_retry(client: AsyncOpenAI, timeout_sec: float = 55.0,
             await asyncio.sleep(2.5)
 
 
+_DEFAULT_PIXEL_CHECKLIST = (
+    "【像素级零容忍硬伤清单（必须逐项放大核查）】\n"
+    "1. 文字压图边缘：主标题、副标题、标签或正文是否被旁边/下方的图片容器边缘截断、压线或半遮挡"
+    "（故意做在深色渐变蒙层 scrimmed overlay 内的图文叠加除外）；\n"
+    "2. 文字互撞与水印冲突：正文、卡片标题/描述是否与大号数字水印（如 01/02/03）、印章或侧边竖排装饰字发生交叉、贴边或重叠；\n"
+    "3. 边缘窒息：内容卡片底边是否紧贴页脚分割线或页脚文字（缺少 24px 以上呼吸留白），或任意文字/图形贴死画布边缘；\n"
+    "4. 9:16 竖屏失衡：若为竖屏长幅（如 9:16 抖音封面），是否出现上下大片空洞、主标题字号过小或价格锚点偏弱导致缺乏视觉冲击力。\n"
+    "【质检铁律】只要命中上述任意 1 条，严禁判为通过（必须返回 `\"passed\": false`），必须在 `issues` 与 `fix_instructions`（或 `patch`）中指出具体出错的文字或区域。"
+)
+
+
 async def inspect_image_with_vlm(
     image_path: Path,
     current_design_json: dict[str, Any],
+    checklist: str = "",
 ) -> dict[str, Any]:
     """Send rendered PNG to OpenAI-compatible VLM to inspect layout & typography."""
     data_url = _encode_image_for_vlm(image_path)
@@ -91,21 +103,23 @@ async def inspect_image_with_vlm(
         max_retries=0,
     )
 
+    strict_block = (checklist or _DEFAULT_PIXEL_CHECKLIST).strip()
     prompt_text = (
         "你是一位严苛的商业平面设计质检总监。请仔细检查这张渲染出来的成品图，"
-        "重点排查以下 3 个问题：\n"
+        "重点排查以下问题与像素级硬伤：\n"
         "1. 文字溢出或被裁切（标题、副标题、卡片内文字是否超出画布或重叠）；\n"
         "2. 前景文字与背景对比度是否过低导致看不清；\n"
         "3. 版面是否过度拥挤或留白失衡。\n\n"
+        f"{strict_block}\n\n"
         "当前 Design JSON：\n"
         f"{json.dumps(current_design_json, ensure_ascii=False, indent=2)}\n\n"
         "Patch 约束（务必严格遵守）：\n"
         "- `patch` 中**只允许**修改 `current_design` 里已存在的字段，以及可选的顶层排版字号字段：\n"
         "  `title_size`（主标题字号数字，建议范围 72~108）与 `subtitle_size`（副标题字号数字，建议范围 24~44）。\n"
         "- 严禁捏造 `current_design` 中不存在的新字段名。\n"
-        "- 若画面整体清晰、留白与对比度良好，直接返回 `\"passed\": true, \"patch\": {}`。\n\n"
+        "- 只有当**零容忍清单全部未命中**且画面清晰平衡时，才可返回 `\"passed\": true, \"issues\": [], \"patch\": {}`。\n\n"
         "请只输出严格合法的 JSON（不要包含 Markdown 代码块）：\n"
-        '{"passed": true/false, "feedback": "简洁中文质检结论", "patch": {需要局部覆盖的字段，如无则 {} }}'
+        '{"passed": true/false, "issues": ["命中硬伤则逐条指明具体文字与区域，无则 []"], "feedback": "简洁中文质检结论", "patch": {需要局部覆盖的字段，如无则 {} }}'
     )
 
     response = await _vlm_create_with_retry(
@@ -128,14 +142,20 @@ async def inspect_image_with_vlm(
     cleaned = clean_json_text(raw)
     try:
         parsed = json.loads(cleaned)
+        raw_issues = parsed.get("issues")
+        issues = [str(x).strip() for x in raw_issues] if isinstance(raw_issues, list) else []
+        issues = [x for x in issues if x and x not in {"无", "none", "None"}]
+        passed = bool(parsed.get("passed", True)) and not issues
         return {
-            "passed": bool(parsed.get("passed", True)),
+            "passed": passed,
+            "issues": issues,
             "feedback": str(parsed.get("feedback", "VLM 质检通过")),
             "patch": parsed.get("patch") if isinstance(parsed.get("patch"), dict) else {},
         }
     except json.JSONDecodeError:
         return {
             "passed": True,
+            "issues": [],
             "feedback": "VLM 返回非结构化结果，默认放行",
             "patch": {},
         }
@@ -199,6 +219,7 @@ async def extract_style_dna(reference_image_path: str | Path) -> str:
 async def inspect_freeform_image_with_vlm(
     image_path: Path,
     user_prompt: str,
+    checklist: str = "",
 ) -> dict[str, Any]:
     """Inspect a freeform/cloned HTML render and return actionable CSS/HTML fix instructions."""
     data_url = _encode_image_for_vlm(image_path)
@@ -209,20 +230,22 @@ async def inspect_freeform_image_with_vlm(
         max_retries=0,
     )
 
+    strict_block = (checklist or _DEFAULT_PIXEL_CHECKLIST).strip()
     prompt_text = (
-        "你是一位极其严苛的商业平面设计总监。请对这张由大模型现场编写 HTML/CSS/SVG 渲染出的成品图进行视觉质检。\n\n"
+        "你是一位极其严苛、像素级把关的商业平面设计质检总监。请对这张由大模型现场编写 HTML/CSS/SVG 渲染出的成品图进行视觉质检。\n\n"
         f"用户原始需求：{user_prompt}\n\n"
-        "请重点排查以下 5 项红线：\n"
-        "1. 是否存在文字重叠或互相遮挡（包括竖排文字与横排文字、装饰印章与文字之间）；\n"
-        "2. 是否有内容溢出画布边缘、被裁切或贴边太紧（安全留白不足）；\n"
-        "3. 版面是否元素严重挤压或大片空洞失衡；\n"
-        "4. 文字与背景对比度是否过低导致阅读困难；\n"
-        "5. 整体是否显得简陋廉价（缺乏质感、层次或应有的设计装饰）。\n\n"
+        "请逐项排查以下基础红线与零容忍硬伤清单：\n"
+        "【基础视觉红线】\n"
+        "1. 文字与背景对比度是否过低导致阅读困难；\n"
+        "2. 整体是否显得简陋廉价（缺乏质感、层次或应有的设计装饰）；\n"
+        "3. 是否有内容溢出画布边缘或被裁切。\n\n"
+        f"{strict_block}\n\n"
         "请只输出严格合法的 JSON（不要包含 Markdown 代码块）：\n"
         '{\n'
         '  "passed": true或false,\n'
+        '  "issues": ["若命中任意硬伤，逐条写明具体出错的文字/卡片/元素名称及问题位置；若全部合格填 []"],\n'
         '  "feedback": "简洁具体的中文视觉质检结论",\n'
-        '  "fix_instructions": "若 passed 为 false，给出明确可执行的 HTML/CSS 修改指令（例如：缩小主标题字号至 68px、调整右侧竖排副标题与中间山水 SVG 的水平间距以避免重叠）；若 passed 为 true，填空字符串"\n'
+        '  "fix_instructions": "若 passed 为 false，必须给出明确可执行的 HTML/CSS 修改指令（精确到出错文字/选择器/间距像素，例如：将左栏主标题容器设为独立 Grid 列并限制宽度避免字尾被右图拱形遮挡；为 01/02/03 卡片添加 padding-right: 56px 避免与右侧数字水印重叠；将底部卡片与页脚线间距拉大至 28px）；若 passed 为 true，填空字符串"\n'
         '}'
     )
 
@@ -246,17 +269,24 @@ async def inspect_freeform_image_with_vlm(
     cleaned = clean_json_text(raw)
     try:
         parsed = json.loads(cleaned)
-        passed = bool(parsed.get("passed", True))
+        raw_issues = parsed.get("issues")
+        issues = [str(x).strip() for x in raw_issues] if isinstance(raw_issues, list) else []
+        issues = [x for x in issues if x and x.lower() not in {"无", "none", "null", "n/a", "无问题"}]
+        passed = bool(parsed.get("passed", True)) and not issues
         feedback = str(parsed.get("feedback", "自由创意视觉质检通过"))
         fix_instructions = str(parsed.get("fix_instructions", "") or "").strip()
+        if not passed and not fix_instructions and issues:
+            fix_instructions = "请修复以下质检硬伤：" + "；".join(issues)
         return {
             "passed": passed,
+            "issues": issues,
             "feedback": feedback,
             "fix_instructions": "" if passed else fix_instructions,
         }
     except json.JSONDecodeError:
         return {
             "passed": True,
+            "issues": [],
             "feedback": "VLM 返回非结构化结果，默认放行",
             "fix_instructions": "",
         }

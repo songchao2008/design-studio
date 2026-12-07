@@ -35,6 +35,15 @@ IMAGE_SLOTS_PROTOCOL = """
 3. 纯数据图表页、纯流程架构页或极简纯文字海报可省略 `image_slots` 或设为 `[]`。
 """.strip()
 
+LAYOUT_COLLISION_IRON_RULES = """
+【排版防撞与安全区铁律（必须 100% 遵守，违者直接判废）】
+1. 图文分栏防撞：采用左右或不对称图文混排时，必须优先使用 CSS Grid / Flex 明确划分文字区与配图区的安全边界（设置明确列宽、gap 与 `min-width: 0`），严禁文字容器溢出侵入旁边图片区域；若使用 `position: absolute` 放置配图或装饰元素，必须确保其 `z-index` 与边界不会遮挡任何文字（刻意做在深色渐变蒙层内的图文叠加除外）。
+2. 水印与竖排装饰字安全区：
+   - 卡片内若使用大号编号水印（如 `01 / 02 / 03`），必须通过 `padding-right`（至少 `52px`）或独立栏位与左侧标题彻底隔离，或移至卡片顶部独立成行，严禁文字变长（如 6~8 字）时与水印发生交叉或重叠；
+   - 侧边竖排装饰字必须严格限制高度范围（仅限主视觉区侧边），禁止向下延伸穿过底部卡片或页脚区。
+3. 页脚安全留白：主体内容区（含底部卖点卡片、价格标签卡等）与底部页脚分割线/页脚文字之间，必须保留至少 `24px~32px` 的清晰呼吸间距，严禁卡片底边紧贴页脚线。
+""".strip()
+
 ECHARTS_FREEFORM_RULES = """
 【离线 ECharts 真实数据图表铁律（遇到增长趋势 / 占比分布 / 多维对比数据优先使用）】
 1. 当需求或页面数据包含具体数值序列（如季度营收 Q1~Q4、同比增长、市场占比饼环图、多维对比柱状/折线图）时，**必须优先使用 ECharts 容器**渲染真实精确图表，不要手写简陋 SVG 柱条或假数据：
@@ -139,6 +148,7 @@ def build_freeform_html_messages(
         f"5. 若用户要求竖排书法感文字，可使用 `writing-mode: vertical-rl; letter-spacing: 0.14em;` 并给足容器高度避免换行溢出。\n"
         f"6. 代码精简原则：保持单文件 HTML 结构精炼紧凑（约 150~260 行），SVG 使用简洁优雅的贝塞尔曲线与几何图形，严禁堆砌上百个冗余坐标点或冗长注释，确保一次完整闭合输出。\n"
         f"7. 只输出完整可独立渲染的单文件 HTML 代码（以 `<!DOCTYPE html>` 开头、`</html>` 结尾），不要附带任何解释性文字。\n\n"
+        f"{LAYOUT_COLLISION_IRON_RULES}\n\n"
         f"{ECHARTS_FREEFORM_RULES}"
     )
 
@@ -314,6 +324,7 @@ def build_freeform_page_html_messages(
         "3. 中文字体回退链：标题可根据杂志感叠加本地衬线栈，所有字体声明末尾必须包含 `\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif`。\n"
         "4. 四周安全内边距必须 ≥ 48px（建议 56px~64px），所有正文与图形必须稳稳落在画布内部，严禁内容溢出底边或左右被裁切，前背景保持高对比度。\n"
         "5. 代码精炼紧凑（约 140~240 行），确保一次完整闭合，只输出以 `<!DOCTYPE html>` 开头、`</html>` 结尾的纯 HTML 代码。\n\n"
+        f"{LAYOUT_COLLISION_IRON_RULES}\n\n"
         f"{ECHARTS_FREEFORM_RULES}"
     )
 

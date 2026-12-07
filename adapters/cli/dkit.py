@@ -30,6 +30,9 @@ app = typer.Typer(
 )
 
 
+LONG_TASK_TIMEOUT = 600.0
+
+
 def _engine_url() -> str:
     """Resolve Design Studio Engine HTTP endpoint."""
     return os.getenv("DESIGN_ENGINE_URL", "http://127.0.0.1:8765").strip().rstrip("/")
@@ -40,8 +43,13 @@ def _print_json(data: Any) -> None:
     typer.echo(json.dumps(data, ensure_ascii=False, indent=2))
 
 
-def _handle_request_error(exc: Exception, base_url: str) -> None:
-    """Emit a clear Chinese diagnostic message when backend is unreachable or returns an error."""
+def _handle_request_error(
+    exc: Exception,
+    base_url: str,
+    task_id: str | None = None,
+    source_task_id: str | None = None,
+) -> None:
+    """Emit a clear Chinese diagnostic message when backend is unreachable, times out, or returns an error."""
     if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
         _print_json(
             {
@@ -50,6 +58,24 @@ def _handle_request_error(exc: Exception, base_url: str) -> None:
                 "hint": "请先在项目根目录运行 start.bat，或执行：python -m uvicorn core.server:app --host 127.0.0.1 --port 8765",
             }
         )
+        raise typer.Exit(code=1)
+    if isinstance(exc, httpx.TimeoutException):
+        payload: dict[str, Any] = {
+            "ok": False,
+            "error": f"客户端等待响应超时（{exc}），服务端可能仍在后台继续处理。",
+        }
+        if task_id:
+            payload["task_id"] = task_id
+            payload["hint"] = f"请稍后执行 `python adapters/cli/dkit.py status {task_id}` 查询最终状态。"
+        elif source_task_id:
+            payload["source_task_id"] = source_task_id
+            payload["hint"] = (
+                f"裂变任务由源任务 {source_task_id} 触发，服务端仍在后台生成中；"
+                f"请访问 {base_url}/gallery 或请求 {base_url}/api/gallery/tasks 获取新生成的 task_id 并使用 `dkit status <task_id>` 查询。"
+            )
+        else:
+            payload["hint"] = f"请访问 {base_url}/gallery 或稍后通过 `dkit status <task_id>` 查询任务结果。"
+        _print_json(payload)
         raise typer.Exit(code=1)
     if isinstance(exc, httpx.HTTPStatusError):
         detail: Any
@@ -65,7 +91,12 @@ def _handle_request_error(exc: Exception, base_url: str) -> None:
             }
         )
         raise typer.Exit(code=1)
-    _print_json({"ok": False, "error": str(exc)})
+    err_payload: dict[str, Any] = {"ok": False, "error": str(exc)}
+    if task_id:
+        err_payload["task_id"] = task_id
+    if source_task_id:
+        err_payload["source_task_id"] = source_task_id
+    _print_json(err_payload)
     raise typer.Exit(code=1)
 
 
@@ -183,7 +214,7 @@ def cmd_status(
             resp.raise_for_status()
             _print_json(resp.json())
     except Exception as exc:
-        _handle_request_error(exc, base_url)
+        _handle_request_error(exc, base_url, task_id=task_id)
 
 
 @app.command("reply")
@@ -214,7 +245,7 @@ def cmd_reply(
             resp.raise_for_status()
             _print_json(resp.json())
     except Exception as exc:
-        _handle_request_error(exc, base_url)
+        _handle_request_error(exc, base_url, task_id=task_id)
 
 
 @app.command("repurpose")
@@ -237,7 +268,7 @@ def cmd_repurpose(
             if cleaned:
                 expanded.append(cleaned)
     try:
-        with httpx.Client(timeout=240.0) as client:
+        with httpx.Client(timeout=LONG_TASK_TIMEOUT) as client:
             resp = client.post(
                 f"{base_url}/tasks/{task_id}/repurpose",
                 json={"target_formats": expanded},
@@ -245,7 +276,7 @@ def cmd_repurpose(
             resp.raise_for_status()
             _print_json(resp.json())
     except Exception as exc:
-        _handle_request_error(exc, base_url)
+        _handle_request_error(exc, base_url, source_task_id=task_id)
 
 
 @app.command("download")
@@ -257,7 +288,7 @@ def cmd_download(
     base_url = _engine_url()
     target = output.resolve()
     try:
-        with httpx.Client(timeout=120.0) as client:
+        with httpx.Client(timeout=LONG_TASK_TIMEOUT) as client:
             resp = client.get(f"{base_url}/tasks/{task_id}/download")
             resp.raise_for_status()
             if target.exists() and target.is_dir():
@@ -278,7 +309,7 @@ def cmd_download(
                 }
             )
     except Exception as exc:
-        _handle_request_error(exc, base_url)
+        _handle_request_error(exc, base_url, task_id=task_id)
 
 
 if __name__ == "__main__":

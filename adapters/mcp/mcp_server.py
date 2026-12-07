@@ -1,4 +1,4 @@
-"""FastMCP / MCPServer adapter exposing 5 symmetric tools for Design Studio Engine."""
+"""FastMCP / MCPServer adapter exposing 8 tools for Design Studio Engine."""
 
 from __future__ import annotations
 
@@ -231,12 +231,19 @@ async def repurpose_design(
     base_url = _engine_url()
     payload = {"target_formats": target_formats}
     try:
-        async with httpx.AsyncClient(timeout=240.0) as client:
+        async with httpx.AsyncClient(timeout=600.0) as client:
             resp = await client.post(f"{base_url}/tasks/{task_id}/repurpose", json=payload)
             resp.raise_for_status()
             return resp.json()
     except (httpx.ConnectError, httpx.ConnectTimeout):
         return _connection_error_payload(base_url)
+    except httpx.TimeoutException as exc:
+        return {
+            "ok": False,
+            "source_task_id": task_id,
+            "error": f"多端裂变请求等待超时（{exc}），服务端可能仍在后台继续处理。",
+            "hint": f"请访问 {base_url}/gallery 或调用 {base_url}/api/gallery/tasks 查看源任务 {task_id} 的新裂变任务状态。",
+        }
     except httpx.HTTPStatusError as exc:
         return _http_error_payload(exc)
 

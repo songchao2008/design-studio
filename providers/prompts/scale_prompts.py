@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from providers.prompts.freeform_prompts import LAYOUT_COLLISION_IRON_RULES
 from renderers.font_manager import get_font_prompt_catalog
 
 
@@ -16,11 +17,20 @@ def build_repurpose_prompt(
     copy_context: str,
 ) -> str:
     """Assemble an aspect-ratio restructuring prompt locked to source copy and DNA."""
+    ratio = width / max(1, height)
+    vertical_density_rule = ""
+    if ratio < 0.7 or "9_16" in fmt_label.lower() or "douyin" in fmt_label.lower():
+        vertical_density_rule = (
+            "\n\n【9:16 竖屏封面密度与视觉冲击力铁律】\n"
+            "- 适当放大主标题字号与价格视觉锚点（让核心卖点与价格在手机信息流缩略图中一眼清晰）；\n"
+            "- 合理分配上（眉标+主副标题）、中（高质感主视觉与卖点）、下（醒目价格/CTA+安全页脚）三段空间，严禁上下出现大片空洞留白导致画面稀疏不够醒目。"
+        )
     return (
         f"【多端尺寸裂变重构任务（目标画幅 {width}×{height} · {fmt_label}）】\n"
-        f"{layout_hint}\n\n"
+        f"{layout_hint}{vertical_density_rule}\n\n"
+        f"{LAYOUT_COLLISION_IRON_RULES}\n\n"
         f"【必须锁定的原作品核心文案与品牌内容】\n{copy_context}\n\n"
-        "硬性约束：严禁更改原主题文案与品牌配色风格，保持字体调性与视觉 DNA 统一，按新画幅比例重新布局确保文字清晰无溢出。"
+        "硬性约束：严禁更改原主题文案与品牌配色风格，保持字体调性与视觉 DNA 统一，按新画幅比例重新布局确保文字清晰无溢出、无碰撞。"
     )
 
 
@@ -53,6 +63,7 @@ def build_batch_master_messages(
         f"{image_rule}\n"
         "3. 为兼容多行文字长度差异，正文/标题容器设置合理的 `line-height` 与 `overflow-wrap: break-word;`。\n"
         "4. 严禁任何外部 CDN/http 图片与 Google Fonts；严禁全屏 SVG `<filter>`。\n"
+        f"{LAYOUT_COLLISION_IRON_RULES}\n"
         f"{get_font_prompt_catalog()}"
         f"{(chr(10) + chr(10) + brand_prompt.strip()) if brand_prompt.strip() else ''}\n\n"
         "请只输出一个严格合法的 JSON 对象（禁止 Markdown 代码块外包裹废话），结构如下：\n"
