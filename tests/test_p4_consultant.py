@@ -46,7 +46,10 @@ def run_all_tests() -> None:
         presets_resp = client.get("/presets")
         assert presets_resp.status_code == 200
         valid_presets = {p["id"] for p in presets_resp.json()["presets"]}
-        assert len(valid_presets) == 20, f"Expected 20 presets, got {len(valid_presets)}"
+        yaml_presets_count = len(list((ROOT_DIR / "presets").glob("*.yaml")))
+        assert len(valid_presets) == yaml_presets_count and len(valid_presets) >= 20, (
+            f"Expected {yaml_presets_count} (>= 20) presets, got {len(valid_presets)}"
+        )
 
         # Scenario 1: Beginner vague request triggers A/B/C multiple-choice clarification
         s1_resp = client.post(
