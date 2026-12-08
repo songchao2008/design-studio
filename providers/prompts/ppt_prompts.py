@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from providers.prompts.freeform_prompts import IMAGE_SLOTS_PROTOCOL
+from providers.prompts.freeform_prompts import IMAGE_SLOTS_PROTOCOL, VISUAL_NOISE_REDUCTION_PPT_RULES
 from renderers.font_manager import get_font_prompt_catalog
 
 
@@ -26,9 +26,10 @@ def get_ppt_deck_iron_rules() -> str:
         "   请将图表大标题与商业结论文字写在图表容器**外部**的 HTML 文本标签中，以便在 PPT 里原生编辑。\n"
         "3. 每个文本块必须是独立的块级容器（如每张 KPI 卡的数字单独一个 div、标签单独一个 div），"
         "   不要把多个不相关的短句塞进同一个容器，否则会被合并成一个文本框。\n"
-        "4. 字号与坐标会被 1:1 换算（1 CSS px = 0.75 pt），因此请用真实像素字号（如 96px 大标题、20px 正文），"
+        "4. 字号与坐标会被 1:1 换算（1 CSS px = 0.75 pt），因此请用真实像素字号（如 72px~96px 大标题、18px~22px 正文），"
         "   不要用 `vw/vh/rem/em` 等相对单位，也不要依赖 `transform: scale` 缩放字体。\n"
-        "5. 文本容器必须留出至少 6px 的额外行高余量，禁止把文字紧贴容器边缘，避免 PowerPoint 字体差异导致折行溢出。"
+        "5. 文本容器必须留出至少 6px 的额外行高余量，禁止把文字紧贴容器边缘，避免 PowerPoint 字体差异导致折行溢出。\n\n"
+        f"{VISUAL_NOISE_REDUCTION_PPT_RULES}"
     )
 
 
@@ -63,12 +64,13 @@ def build_ppt_series_plan_messages(
         "   - `kpi_band`：3~4 组超大数字 + ECharts 趋势图或基线刻度条的数据冲击页；\n"
         "   - `pipeline_flow`：横向或阶梯式 SVG 流程管路/架构分层图；\n"
         "   - `comparison_matrix`：左右对照矩阵或瑞士网格拆解（痛点 vs 方案、现状 vs 目标）；\n"
-        "   - `blueprint_grid`：带 FIG.01 角标的技术蓝图/2×N 不等宽网格信息图；\n"
+        "   - `blueprint_grid`：2×N 不等宽瑞士网格信息图（结构分明，禁止堆砌额外 `FIG.xx` 或冗长英文装饰标签）；\n"
         "   - `closing_cta`：大字行动金句 + 细线时间刻度清单收尾。\n"
         "4. `visual_element_idea` 必须写清本页图表/连线细节：遇到真实数据增长趋势、占比分布或多维对比时，必须在 `body_points` 保留精确数值并在 `visual_element_idea` 明确指定使用 ECharts 柱状图/折线图/环形图。\n"
         f"5. {IMAGE_SLOTS_PROTOCOL}\n"
         "   （注意：数据图表页优先用 ECharts 呈现，无需堆砌照片；仅在封面或产品/场景页视需要放 1~2 个 image_slots。）\n"
-        "6. 只输出一个严格合法的 JSON 对象（禁止 Markdown 代码块或多余文字），格式如下：\n"
+        f"6. {VISUAL_NOISE_REDUCTION_PPT_RULES}\n"
+        "7. 只输出一个严格合法的 JSON 对象（禁止 Markdown 代码块或多余文字），格式如下：\n"
         '{\n'
         '  "series_dna": {"style_name": "...", "palette": {"background_hex": "...", "surface_hex": "...", "ink_primary_hex": "...", "ink_secondary_hex": "...", "accent_hex": "...", "line_hex": "..."}, "typography": "...", "decoration_language": "...", "header_spec": "...", "footer_spec": "..."},\n'
         '  "pages": [{"page_no": 1, "layout_archetype": "hero_statement", "title": "...", "subtitle": "...", "body_points": ["..."], "visual_element_idea": "...", "image_slots": [], "footer_cta": "..."}]\n'

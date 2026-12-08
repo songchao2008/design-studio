@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from providers.prompts.freeform_prompts import LAYOUT_COLLISION_IRON_RULES
+from providers.prompts.freeform_prompts import (
+    LAYOUT_COLLISION_IRON_RULES,
+    VISUAL_NOISE_REDUCTION_POSTER_RULES,
+)
 from renderers.font_manager import get_font_prompt_catalog
 
 
@@ -28,6 +31,7 @@ def build_repurpose_prompt(
     return (
         f"【多端尺寸裂变重构任务（目标画幅 {width}×{height} · {fmt_label}）】\n"
         f"{layout_hint}{vertical_density_rule}\n\n"
+        f"{VISUAL_NOISE_REDUCTION_POSTER_RULES}\n\n"
         f"{LAYOUT_COLLISION_IRON_RULES}\n\n"
         f"【必须锁定的原作品核心文案与品牌内容】\n{copy_context}\n\n"
         "硬性约束：严禁更改原主题文案与品牌配色风格，保持字体调性与视觉 DNA 统一，按新画幅比例重新布局确保文字清晰无溢出、无碰撞。"
@@ -59,10 +63,14 @@ def build_batch_master_messages(
         f"1. 画布尺寸严格锁定：`html, body` 与主容器设置 `width: {width}px; height: {height}px; margin: 0; padding: 0; overflow: hidden; box-sizing: border-box;`，四周安全内边距 ≥ 48px。\n"
         "2. **严禁**将第 1 行示例文本写死进 HTML！所有变量字段必须用精确占位符替换：\n"
         f"   - 必须完整使用的字段占位符：{placeholders}\n"
-        "   - 可选序号角标占位符：`{{ROW_NO}}`（如 `01 / 03`）"
+        "   - 可选序号角标占位符：`{{ROW_NO}}`（仅当版式需要时使用，禁止额外编造表格与 Brand Kit 之外的英文装饰短语/副标）"
         f"{image_rule}\n"
-        "3. 为兼容多行文字长度差异，正文/标题容器设置合理的 `line-height` 与 `overflow-wrap: break-word;`。\n"
-        "4. 严禁任何外部 CDN/http 图片与 Google Fonts；严禁全屏 SVG `<filter>`。\n"
+        "3. **长标题防截断与多行兼容铁律**：\n"
+        "   - 为兼容 5 字短标题与 22+ 字长标题（如带礼盒/规格括号的商品全称），商品标题容器**严禁使用 `text-overflow: ellipsis`、`-webkit-line-clamp` 或单行/双行 `overflow: hidden` 截断**，避免切掉规格信息！\n"
+        "   - 请设置合理的 `line-height` 与 `overflow-wrap: break-word;`，预留最多 3 行空间（或使用适中字号如 `44px~52px` 兼顾大字醒目与长标题完整展示），确保超长标题完整显示且不压到副标题/胶囊标签。\n"
+        "4. **现价与划线原价间距铁律**：现价与划线原价之间必须保留清晰的水平间距（如外层使用 `display: inline-flex; align-items: baseline; gap: 12px;` 或为划线原价设置 `margin-left: 12px;`），严禁紧贴挤在一起。\n"
+        "5. 严禁任何外部 CDN/http 图片与 Google Fonts；严禁全屏 SVG `<filter>`。\n"
+        f"{VISUAL_NOISE_REDUCTION_POSTER_RULES}\n"
         f"{LAYOUT_COLLISION_IRON_RULES}\n"
         f"{get_font_prompt_catalog()}"
         f"{(chr(10) + chr(10) + brand_prompt.strip()) if brand_prompt.strip() else ''}\n\n"

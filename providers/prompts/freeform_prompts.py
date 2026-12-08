@@ -45,6 +45,21 @@ LAYOUT_COLLISION_IRON_RULES = """
 4. 线条与表格防裁切：所有装饰性 SVG 折线/斜线与水平分割线必须与文字区块严格隔离（留足上下间距），严禁任何线条从文字中部横穿；表格左侧若带彩色竖条或边框，首列单元格（含 `01~04` 编号）必须留足 `padding-left >= 14px`，严禁数字左半边被裁切。
 """.strip()
 
+VISUAL_NOISE_REDUCTION_POSTER_RULES = """
+【商业视觉降噪与字号底线铁律（海报 / 社媒 / 电商主图，必须 100% 遵守）】
+1. 最小字号底线：正文、卖点与标签字号**不得小于 `22px`**（主标题建议 `56px~96px`，价格或核心数字 `40px~64px`），严禁生成 `10px~16px` 的细碎小字。
+2. 严禁擅自脑补装饰文字与扩写废话：
+   - 除 Brand Kit 自身携带的品牌名/口号外，**严禁自行编造**用户未要求的英文眉标（如 `AUTUMN LIMITED`、`SELECTION`）、装饰印章小字或侧边竖排装饰语；
+   - 用户给出的短卖点（如 `0糖桂花蜜`、`12小时低温慢萃`）直接原词呈现，**严禁自行扩写成两行小字解释**；
+   - 整张海报/电商主图的文字层级控制在 **3 级以内**（主标题/价格 + 核心卖点/副标题 + 极简品牌信息），把画面留白与视觉重心让给主标题和核心主体。
+""".strip()
+
+VISUAL_NOISE_REDUCTION_PPT_RULES = """
+【商业视觉降噪与字号底线铁律（16:9 汇报 PPT，必须 100% 遵守）】
+1. 最小字号底线：16:9 汇报 PPT（1280px 宽画布）正文与卡片说明**不得小于 `16px`**，页脚与图表辅助说明不小于 `13px`，严禁出现 `10px~12px` 的极小注释字。
+2. 克制装饰性英文与冗余编号：除 Brand Kit 自身携带的品牌名/口号或用户原文明确要求的术语外，减少非必要的英文眉标（如冗余英文副标/装饰短语）与 `FIG.xx` 编号水印，禁止自行扩写多余小字解释，保持汇报页面干净利落。
+""".strip()
+
 ECHARTS_FREEFORM_RULES = """
 【离线 ECharts 真实数据图表铁律（遇到增长趋势 / 占比分布 / 多维对比数据优先使用）】
 1. 当需求或页面数据包含具体数值序列（如季度营收 Q1~Q4、同比增长、市场占比饼环图、多维对比柱状/折线图）时，**必须优先使用 ECharts 容器**渲染真实精确图表，不要手写简陋 SVG 柱条或假数据：
@@ -141,15 +156,19 @@ def build_freeform_html_messages(
     width = int(canvas.get("width", 900))
     height = int(canvas.get("height", 1200))
 
+    is_ppt_single = (width >= 1200 and height <= 800 and any(k in f"{system_prompt} {user_prompt}".upper() for k in ("PPT", "汇报", "路演", "战略")))
+    noise_rules = VISUAL_NOISE_REDUCTION_PPT_RULES if is_ppt_single else VISUAL_NOISE_REDUCTION_POSTER_RULES
+
     iron_rules = (
         f"\n\n【硬性商业设计铁律（必须 100% 遵守）】\n"
         f"1. 画布尺寸严格锁定：`html, body` 必须设置 `width: {width}px; height: {height}px; margin: 0; padding: 0; overflow: hidden; box-sizing: border-box;`，外层主容器也使用 `width: {width}px; height: {height}px; overflow: hidden;`。\n"
         f"2. 严禁任何外部网络资源：绝对禁止 `<link href='http...'>`、`@import url(...)`、`https://...` 图片、Google Fonts 或外部 CDN 脚本（仅可使用系统/传入的本地 `file:///` 配图与引擎自动注入的离线 `data-echarts-option`）。所有背景纹饰、网格与图标使用纯 CSS 与简洁内联 `<svg>`；严禁全屏 SVG `<filter>` / `feTurbulence`（会导致无头浏览器 2x 渲染内存溢出）。\n"
         f"3. 中文字体回退链：全局字体必须以 `\"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif` 为兜底；若是东方古典/杂志/书法意境，可优先指定本地衬线/书法字体栈如 `\"Songti SC\", \"STSong\", \"KaiTi\", \"FangSong\", \"SimSun\", \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif`。\n"
         f"4. 安全留白与对比度：画布四周安全内边距必须 ≥ 48px（建议 56px~72px），严禁文字贴边或被裁切；前景文字与背景之间必须有高对比度。\n"
-        f"5. 若用户要求竖排书法感文字，可使用 `writing-mode: vertical-rl; letter-spacing: 0.14em;` 并给足容器高度避免换行溢出。\n"
+        f"5. 若用户要求竖排书法感文字，可使用 `writing-mode: vertical-rl; letter-spacing: 0.14em;` 并给足容器高度避免换行溢出（用户未要求时严禁擅自添加侧边竖排装饰字）。\n"
         f"6. 代码精简原则：保持单文件 HTML 结构精炼紧凑（约 150~260 行），SVG 使用简洁优雅的贝塞尔曲线与几何图形，严禁堆砌上百个冗余坐标点或冗长注释，确保一次完整闭合输出。\n"
         f"7. 只输出完整可独立渲染的单文件 HTML 代码（以 `<!DOCTYPE html>` 开头、`</html>` 结尾），不要附带任何解释性文字。\n\n"
+        f"{noise_rules}\n\n"
         f"{LAYOUT_COLLISION_IRON_RULES}\n\n"
         f"{ECHARTS_FREEFORM_RULES}"
     )
@@ -225,16 +244,16 @@ def build_carousel_plan_messages(
         f"1. 目标单页画布：{width}px × {height}px（竖版杂志/社媒多页系列）。\n"
         "2. `series_dna` 必须锁死整套图的统一视觉身份（不可每页乱变配色）：\n"
         "   - 明确 HEX 色板：`background_hex`、`surface_hex`、`ink_primary_hex`、`ink_secondary_hex`、`accent_hex`、`line_hex`；\n"
-        "   - 明确字体层级与字距规范、纸感网格/标尺/细线等统一装饰语言、顶部页眉+页码（如 `01 / 04`）规范、底部品牌署名+引导栏规范。\n"
+        "   - 明确字体层级与字距规范、1px 细分割线等极简结构语言、顶部页码（如 `01 / 04`）与极简底部品牌署名规范（严禁脑补装饰性英文眉标、标尺小字或扩写解释文案）。\n"
         "3. **反模板硬性铁律**：严禁把内页都设计成“顶部标题 + 3 个圆角白底阴影卡片”的手机 App UI 样式！\n"
         "   必须按每页内容特征分配截然不同的平面排版原型（`layout_archetype`），**相邻两页绝不允许使用相同的 `layout_archetype`**！\n"
         "   推荐交替使用的真实刊物/信息图原型（举例）：\n"
-        "   - `asymmetric_editorial_cover`：非对称杂志封面（巨型衬线标题 + 纵横 1px 建筑标尺线 + 摄影视觉图或极简内联 SVG 徽记）；\n"
-        "   - `horizontal_pipeline_flow`：横向或阶梯式流程管路信息图（用内联 SVG 绘制节点流转图 + 留白注释）；\n"
+        "   - `asymmetric_editorial_cover`：非对称杂志封面（巨型衬线标题 + 1px 结构线 + 摄影视觉图或极简内联 SVG 徽记）；\n"
+        "   - `horizontal_pipeline_flow`：横向或阶梯式流程管路信息图（用内联 SVG 绘制节点流转图 + 精炼要点）；\n"
         "   - `split_contrast_matrix`：左右/前后对比分栏或模块化瑞士网格（如“过去 vs 现在”效率对比表、ECharts 数据图表）；\n"
-        "   - `editorial_grid_blueprint`：2×2 不等宽瑞士网格或带工位编号（FIG.01 / FIG.02）的排版蓝图；\n"
-        "   - `big_quote_and_colophon`：大字金句锚点 + 细线编号清单 + 杂志风互动收尾。\n"
-        "4. 每页的 `visual_element_idea` 必须具体写出本页要绘制的内联 `<svg>` / ECharts 信息图/流程图/标尺/摄影融合细节。\n"
+        "   - `editorial_grid_blueprint`：2×2 不等宽瑞士网格或分栏编号（01 / 02）的排版蓝图（禁止堆砌额外英文装饰小字）；\n"
+        "   - `big_quote_and_colophon`：大字金句锚点 + 细线编号清单 + 简洁互动收尾。\n"
+        f"4. 每页的 `visual_element_idea` 必须具体写出本页要绘制的内联 `<svg>` / ECharts 信息图/流程图/摄影融合细节，并严格控制文字层级 ≤ 3 级、正文/卖点字号 ≥ 22px。\n"
         f"5. {IMAGE_SLOTS_PROTOCOL}\n"
         "6. 只输出一个严格合法的 JSON 对象（禁止 Markdown 代码块或多余文字），格式如下：\n"
         '{\n'
@@ -316,7 +335,7 @@ def build_freeform_page_html_messages(
         "你的任务是：严格遵守整套系列的【SERIES VISUAL DNA】，并为当前单页的【PAGE SPEC（含 layout_archetype 与 visual_element_idea）】现场编写像素级定制的单文件 HTML + CSS + 内联 SVG 代码。\n\n"
         "【反模板化 & 商业美学核心要求】\n"
         "1. 绝对禁止千篇一律的“圆角白底阴影卡片列表（border-radius:20px + box-shadow 堆叠 3 个框）”廉价 App 感！\n"
-        "2. 请多使用印刷出版物的高级几何语言：1px 细分割线、编号角标（01 / FIG.A）、瑞士网格系统（CSS Grid）、非对称大留白、锐利直角或极小倒角容器、反白/撞色文字标签、以及与主题强相关的**简洁内联 `<svg>` 信息图/流程图/对比标尺/架构线框图**。\n"
+        "2. 请多使用印刷出版物的高级几何语言：1px 细分割线、瑞士网格系统（CSS Grid）、充足留白、锐利直角或极小倒角容器、以及与主题强相关的**简洁内联 `<svg>` 信息图/流程图/架构线框图**（克制使用非必要的英文装饰标签、印章小字或冗余编号角标）。\n"
         "3. 同一套系列内必须保持统一：严格使用 `series_dna` 定义的背景底色、墨色、强调色 HEX 值、页眉页码位置（例如右上角 `"
         f"{page_no:02d} / {total_pages:02d}"
         "`）和底部署名栏位置。\n\n"
@@ -332,6 +351,8 @@ def build_freeform_page_html_messages(
 
     if extra_deck_rules:
         system_prompt = f"{system_prompt}{extra_deck_rules}"
+    else:
+        system_prompt = f"{system_prompt}\n\n{VISUAL_NOISE_REDUCTION_POSTER_RULES}"
 
     font_block = "\n\n" + get_font_prompt_catalog()
     brand_block = f"\n\n{brand_prompt.strip()}" if brand_prompt.strip() else ""
