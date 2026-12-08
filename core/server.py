@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from core.brand_kit import get_brand_kit, list_brand_kits, save_brand_kit
+from core.brief_signals import annotate_task_response
 from core.config import settings
 from core.consultant import consult_brief
 from core.database import append_history, create_task, get_task, init_db, list_tasks, update_task
@@ -171,14 +172,19 @@ async def create_design_task(
         brand_kit_id=brand_kit_id,
     )
 
-    return {
-        "task_id": created["task_id"],
-        "preset_id": created["preset_id"],
-        "status": created["status"],
-        "version": created["version"],
-        "brand_kit_id": brand_kit_id,
-        "message": "任务已创建，正在后台处理中，请轮询 GET /tasks/{task_id}。",
-    }
+    return annotate_task_response(
+        {
+            "task_id": created["task_id"],
+            "preset_id": created["preset_id"],
+            "status": created["status"],
+            "version": created["version"],
+            "brand_kit_id": brand_kit_id,
+            "message": "任务已创建，正在后台处理中，请轮询 GET /tasks/{task_id}。",
+        },
+        prompt=payload.prompt,
+        brand_kit_id=brand_kit_id,
+        files=payload.files,
+    )
 
 
 @app.get("/tasks/{task_id}")
