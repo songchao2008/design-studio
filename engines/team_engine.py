@@ -227,24 +227,23 @@ class TeamWorkflowRunner:
                 template_override=resolved_template,
             )
 
-            if idx == 1:
-                inspection = await inspect_design(page_png, render_design)
-                feedback = str(inspection.get("feedback", "")).strip()
-                if feedback:
-                    critic_notes.append(f"[首页质检] {feedback}")
-                patch = inspection.get("patch") or {}
-                if not inspection.get("passed", True) and isinstance(patch, dict) and patch:
-                    render_design = deep_merge(render_design, patch)
-                    for patched_key in patch:
-                        if patched_key != "theme":
-                            page_dict[patched_key] = render_design[patched_key]
-                    resolved_template = _resolve_template_name(preset, render_design)
-                    await self.renderer.render_to_png(
-                        preset=preset,
-                        design_json=render_design,
-                        output_path=page_png,
-                        template_override=resolved_template,
-                    )
+            inspection = await inspect_design(page_png, render_design)
+            feedback = str(inspection.get("feedback", "")).strip()
+            if feedback:
+                critic_notes.append(f"[P{idx} 质检] {feedback}")
+            patch = inspection.get("patch") or {}
+            if not inspection.get("passed", True) and isinstance(patch, dict) and patch:
+                render_design = deep_merge(render_design, patch)
+                for patched_key in patch:
+                    if patched_key != "theme":
+                        page_dict[patched_key] = render_design[patched_key]
+                resolved_template = _resolve_template_name(preset, render_design)
+                await self.renderer.render_to_png(
+                    preset=preset,
+                    design_json=render_design,
+                    output_path=page_png,
+                    template_override=resolved_template,
+                )
 
             normalized_pages.append(page_dict)
             page_pngs.append(page_png)
