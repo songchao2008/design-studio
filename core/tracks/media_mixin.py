@@ -90,7 +90,7 @@ def enforce_brand_html(html_code: str, kit: dict[str, Any] | None, logo_uri: str
             "}\n"
             f'body {{ color: {colors.get("text", "")}; font-family: "{body_font}", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }}\n'
             f'h1, h2, h3, h4, .brand-heading {{ font-family: "{heading}", "Songti SC", "PingFang SC", "Microsoft YaHei", sans-serif; }}\n'
-            ".brand-kit-footer { display: flex; align-items: center; gap: 14px; font-size: 18px; letter-spacing: 0.06em; }\n"
+            ".brand-kit-footer { display: flex; align-items: center; gap: 14px; font-size: 22px; letter-spacing: 0.06em; }\n"
             ".brand-kit-footer img { height: 42px; width: auto; display: block; }\n"
             "</style>"
         )
@@ -101,10 +101,16 @@ def enforce_brand_html(html_code: str, kit: dict[str, Any] | None, logo_uri: str
         else:
             html = style + "\n" + html
 
+    brand_name = str(kit.get("name") or "").strip()
+    has_native_footer = bool(re.search(r"<footer[\s>]", html, re.I)) or 'class="footer"' in html
+    # 页面已自带中文品牌页脚时，不再追加上带英文的绝对定位页脚，避免重复与叠字
+    if brand_name and brand_name in html and has_native_footer:
+        signature = ""
+
     if signature and signature not in html:
         logo_img = f'<img src="{logo_uri}" alt="品牌 Logo" class="brand-logo" />' if logo_uri else ""
         footer = (
-            f'<div id="brand-kit-footer" class="brand-kit-footer" style="position:absolute;'
+            f'<div id="brand-kit-footer" class="brand-kit-footer" style="position:absolute;font-size:22px;'
             f'left:48px;right:48px;bottom:32px;padding-top:12px;border-top:1px solid {colors.get("secondary", "#CBD5E1")};'
             f'color:{colors.get("text", "#0F172A")};z-index:60;">'
             f"{logo_img}<span>{html_escape(signature)}</span></div>"
