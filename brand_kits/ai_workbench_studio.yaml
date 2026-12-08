@@ -1,0 +1,27 @@
+id: ai_workbench_studio
+name: 星枢工作台工坊
+industry: AI 智能体 / 企业工作台 / 工作流定制
+
+colors:
+  primary: "#2C4470"
+  secondary: "#D8DFE6"
+  background: "#F8F4EB"
+  text: "#1F2A33"
+  accent: "#4E7C86"
+
+fonts:
+  heading: "SourceHanSansSC"
+  body: "SourceHanSansSC"
+
+logo_path: "assets/ai_workbench_studio.svg"
+
+tone_of_voice:
+  style: "专业、克制、清晰；像一位把流程讲明白的解决方案顾问，先给结论再给依据，不喊口号、不堆术语、不用感叹号。"
+  banned_words:
+    - "颠覆"
+    - "遥遥领先"
+    - "全网最强"
+    - "一键躺赚"
+    - "赋能一切"
+
+footer_signature: "星枢工作台工坊 · ASTER WORKBENCH"
