@@ -97,9 +97,24 @@ async def consult_design_brief(
     files: list[str] | None = None,
     brand_kit_id: str = "",
 ) -> dict[str, Any]:
-    """智能设计顾问：对模糊设计需求进行意图诊断、A/B/C 选择题引导与专业设计 Brief 翻译。
+    """智能设计顾问：分场景槽位收敛 + 默认方案 + 针对性追问 + 结构化执行 Brief。
 
-    当用户提出简短、模糊或开放式的设计需求（如‘帮我做张海报/做几张小红书图’）时，优先调用本工具进行意图诊断与需求翻译；若返回 `need_clarification`，请直接把 `reply_message` 转述给用户收集回复，再用同一 `session_id` 调用本工具；一旦返回 `ready`，直接将返回的 `recommended_preset` 和 `refined_prompt` 传入 `create_design_task` 执行出图。
+    【强制调用规则 — 违反视为流程错误】
+    在以下任一情况成立时，**必须先调用本工具**收敛需求，**不得直接调用 `create_design_task`**：
+    1. 用户需求简短/模糊（通常不超过 2 句），例如“帮我做张图”“做套闲鱼商品图”“用 design-studio 做一张图片，主题是 XXX”；
+    2. 用户未给出核心文案（主标题 / 副标题 / 卖点要点）；
+    3. 用户未给出视觉风格或配色方向；
+    4. 用户未给出画幅或交付形态（单张封面 / 多页套图 / 详情页 / PPT / 视频等）；
+    5. 用户明确说“都行”“你帮我定”“按默认来”——此时也应先走本工具，让顾问输出建议默认方案再执行。
+
+    【可跳过本工具直接调用 `create_design_task` 的唯一情形】
+    - 用户已给出完整 Brief（主题 + 画幅/张数 + 风格/配色 + 主副标题与要点文案）；或
+    - 用户明确要求按指定参数直接生成（例如“就用 X 预设、Y 色板、标题写 Z，直接出图”）。
+
+    返回 `need_clarification` 时，`reply_message` 已包含「建议默认方案」与 1~5 个带快捷选项的关键追问，
+    `questions` 字段给出结构化槽位（slot/label/options/detected），`missing_slots` 为待确认槽位名称。
+    用户回复后，用同一 `session_id` 再次调用；返回 `ready` 时，`refined_prompt` 为完整的结构化 Brief
+    （页数/逐页角色/字号层级/降噪规则/素材处理/禁用词合规红线/机器可读槽位），直接传给 `create_design_task` 即可。
 
     参数：
       - user_message: 用户的原始设计想法，或对上一轮 A/B/C 选择题的回复（如 "1A，2A，主标题写..." 或 "随便，你帮我定"）。
@@ -133,6 +148,11 @@ async def create_design_task(
     brand_kit_id: str = "",
 ) -> dict[str, Any]:
     """提交一个异步商业视觉设计任务，毫秒级返回 task_id。
+
+    【调用前置要求】
+    若用户需求简短/模糊、缺少核心文案或风格配色，必须先调用 `consult_design_brief` 完成需求收敛，
+    再把返回的 `refined_prompt` 作为本工具的 `prompt` 传入。
+    仅当用户已给出完整 Brief（主题 + 画幅/张数 + 风格/配色 + 主副标题与要点文案），或明确要求按指定参数直接生成时，才可直接调用本工具。
 
     参数：
       - preset_id: 从 list_design_presets 获取的预设 ID（如 "social_xhs_cover"、"ecom_product_hero"、"office_ppt_beautify"）。

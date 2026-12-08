@@ -70,14 +70,14 @@
     }
 
     .hdr-left {
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: .12em;
       color: var(--accent);
     }
 
     .hdr-right {
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 700;
       color: var(--muted);
       letter-spacing: .04em;
@@ -119,7 +119,7 @@
       justify-content: space-between;
       padding-top: 14px;
       border-top: 2px solid var(--border);
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 600;
       color: var(--muted);
     }
@@ -177,7 +177,7 @@
       position: absolute;
       left: 80px;
       bottom: 60px;
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: .28em;
       color: var(--soft);
@@ -198,7 +198,7 @@
       border-radius: 999px;
       background: var(--soft);
       color: var(--accent);
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: .1em;
     }
@@ -279,7 +279,7 @@
 
     .split-detail {
       margin: 10px 0 0 60px;
-      font-size: 21px;
+      font-size: 16px;
       line-height: 1.5;
       color: var(--muted);
     }
@@ -317,7 +317,7 @@
 
     .card-detail {
       margin-top: 10px;
-      font-size: 20px;
+      font-size: 16px;
       line-height: 1.5;
       color: var(--muted);
     }
@@ -353,7 +353,7 @@
     }
 
     .kpi-index {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: .16em;
       color: var(--muted);
@@ -377,7 +377,7 @@
 
     .kpi-note {
       margin-top: 8px;
-      font-size: 19px;
+      font-size: 16px;
       line-height: 1.45;
       color: var(--muted);
     }
@@ -458,7 +458,7 @@
       border-radius: 50%;
       background: var(--accent);
       color: #fff;
-      font-size: 21px;
+      font-size: 16px;
       font-weight: 900;
       display: flex;
       align-items: center;
@@ -493,7 +493,7 @@
     }
 
     .tl-phase {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: .06em;
       color: var(--accent);
@@ -509,7 +509,7 @@
 
     .tl-desc {
       margin-top: 14px;
-      font-size: 20px;
+      font-size: 16px;
       line-height: 1.5;
       color: var(--muted);
     }
@@ -536,7 +536,7 @@
     }
 
     .close-kicker {
-      font-size: 20px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: .26em;
       color: var(--soft);
@@ -568,7 +568,7 @@
 
     .close-brand {
       margin-top: 18px;
-      font-size: 19px;
+      font-size: 16px;
       color: var(--soft);
       letter-spacing: .04em;
     }
@@ -606,7 +606,7 @@
       border-radius: 999px;
       background: var(--soft);
       color: var(--accent);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 900;
     }
 
@@ -619,7 +619,7 @@
 
     .action-desc {
       margin-top: 10px;
-      font-size: 19px;
+      font-size: 16px;
       line-height: 1.45;
       color: var(--muted);
     }
@@ -640,7 +640,7 @@
         <div class="deco-frame" style="left: 80px; top: 290px;"></div>
         <div class="deco-frame alt"></div>
         <div class="cover-year">{{ design.year | default('2026') }}</div>
-        <div class="cover-panel-tag">BUSINESS REVIEW</div>
+        <div class="cover-panel-tag">{{ design.eyebrow | default('专题汇报') }}</div>
       </div>
       <main class="cover-main">
         <div class="badge">{{ design.badge | default(design.eyebrow) | default('EXECUTIVE BRIEFING') }}</div>
@@ -680,7 +680,7 @@
       </div>
       <div class="foot-bar">
         <span>{{ design.presenter }}</span>
-        <span>DESIGN STUDIO ENGINE · 16:9</span>
+        <span>{{ design.badge | default(design.eyebrow) | default('专题汇报') }}</span>
       </div>
 
     {% elif lt == 'closing' %}
@@ -725,7 +725,7 @@
       <div class="conclusion">{{ design.conclusion }}</div>
       <div class="foot-bar">
         <span>{{ design.presenter }}</span>
-        <span>DESIGN STUDIO ENGINE · 16:9</span>
+        <span>{{ design.badge | default(design.eyebrow) | default('专题汇报') }}</span>
       </div>
 
     {% else %}
@@ -760,7 +760,7 @@
       </div>
       <div class="foot-bar">
         <span>{{ design.presenter }}</span>
-        <span>DESIGN STUDIO ENGINE · 16:9</span>
+        <span>{{ design.badge | default(design.eyebrow) | default('专题汇报') }}</span>
       </div>
     {% endif %}
   </div>

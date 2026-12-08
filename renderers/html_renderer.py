@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import html as html_lib
+import logging
 import mimetypes
 import re
 import uuid
@@ -16,7 +17,24 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from playwright.async_api import async_playwright
 
 from core.config import settings
+from core.template_audit import (
+    audit_report,
+    audit_template_html,
+    min_font_size_for_template,
+)
 from renderers.font_manager import build_font_face_css
+
+logger = logging.getLogger(__name__)
+
+
+def _iter_brand_kits() -> list[dict[str, Any]]:
+    """Return every saved brand kit (best-effort; never raises)."""
+    try:
+        from core.brand_kit import list_brand_kits
+
+        return list_brand_kits()
+    except Exception:  # pragma: no cover - audit must never break rendering
+        return []
 
 
 def encode_image_to_data_url(image_path: str | Path | None) -> str | None:
@@ -1010,7 +1028,7 @@ class HTMLRenderer:
         )
 
         template = self.jinja_env.get_template(template_name)
-        return template.render(
+        rendered = template.render(
             canvas=canvas,
             design=merged_design,
             theme=theme,
@@ -1021,6 +1039,44 @@ class HTMLRenderer:
             background_image_data_url=bg_data_url,
             product_image_data_url=product_data_url,
         )
+        return self._audit_rendered_html(rendered, merged_design, template_name)
+
+    def _audit_rendered_html(
+        self,
+        rendered: str,
+        design_json: dict[str, Any],
+        template_name: str = "",
+    ) -> str:
+        """Run the deterministic template audit over freshly rendered HTML.
+
+        Template tracks (``engine: html``) never pass through the LLM, so the
+        visual-noise rules cannot police their static copy and font sizes.
+        This hook strips hard-coded decorative English labels and lifts
+        sub-floor font sizes while leaving brand signatures and brief-supplied
+        copy untouched.
+        """
+        signatures: list[str] = []
+        footer_signature = str(design_json.get("footer_signature") or "").strip()
+        if footer_signature:
+            signatures.append(footer_signature)
+        for kit in _iter_brand_kits():
+            sig = str(kit.get("footer_signature") or "").strip()
+            if sig:
+                signatures.append(sig)
+
+        try:
+            cleaned, findings = audit_template_html(
+                rendered,
+                design_json=design_json,
+                brand_signatures=signatures,
+                min_font_size=min_font_size_for_template(template_name),
+            )
+        except Exception as exc:  # pragma: no cover - audit must never break rendering
+            logger.warning("模板静态审计异常，已跳过：%s", exc)
+            return rendered
+        if findings:
+            logger.info("%s", audit_report(findings))
+        return cleaned
 
     async def render_to_png(
         self,
