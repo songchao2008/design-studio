@@ -106,6 +106,14 @@ def enforce_brand_html(html_code: str, kit: dict[str, Any] | None, logo_uri: str
     # 页面已自带中文品牌页脚时，不再追加上带英文的绝对定位页脚，避免重复与叠字
     if brand_name and brand_name in html and has_native_footer:
         signature = ""
+        # 清除模型从上版复制过来的冗余页脚块（仅剩 Logo，会与原页脚文字重叠）
+        html = re.sub(
+            r'<div[^>]*id="brand-kit-footer"[^>]*>[\s\S]*?</div>\s*',
+            "",
+            html,
+            count=1,
+            flags=re.I,
+        )
 
     if signature and signature not in html:
         logo_img = f'<img src="{logo_uri}" alt="品牌 Logo" class="brand-logo" />' if logo_uri else ""
